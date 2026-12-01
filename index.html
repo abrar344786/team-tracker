@@ -1,0 +1,1647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Team Work Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+<style>
+:root{
+  --bg:#f3f5f9; --card:#fff; --ink:#1b2333; --muted:#667085; --line:#e3e7ef; --soft:#f7f9fc; --field:#fff;
+  --acc:#2457d6; --acc-soft:#e9effd; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --purple:#7c3aed;
+  --today:#f2f7ff; --off:#f8f9fb; --focus:#c7d6fb;
+  --p-gray-bg:#eef1f6; --p-gray:#475467; --p-green-bg:#dcfce7; --p-amber-bg:#fef3c7; --p-blue-bg:#dbeafe; --p-blue:#1d4ed8;
+  --p-indigo-bg:#e0e7ff; --p-indigo:#3730a3; --p-red-bg:#fee2e2; --p-violet-bg:#ede9fe;
+  --h-c:#fecaca; --h-c-ink:#991b1b; --h-a:#fed7aa; --h-a-ink:#9a3412; --h-d:#e9d5ff; --h-d-ink:#6b21a8; --h-rh:#fef9c3; --h-rh-ink:#854d0e;
+  --r:8px; --shadow:0 1px 2px rgba(16,24,40,.05);
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#0f141c; --card:#171e29; --ink:#e6eaf2; --muted:#93a0b4; --line:#273142; --soft:#1c2533; --field:#121923;
+  --acc:#6d9bff; --acc-soft:#1d2b47; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --purple:#c4b5fd;
+  --today:#16243a; --off:#141a24; --focus:#2f4a80;
+  --p-gray-bg:#232c3a; --p-gray:#b4bfcf; --p-green-bg:#123522; --p-amber-bg:#3a2c0d; --p-blue-bg:#14284d; --p-blue:#93b4ff;
+  --p-indigo-bg:#211f4a; --p-indigo:#b4b2ff; --p-red-bg:#3d1717; --p-violet-bg:#2b1f4a;
+  --h-c:#5a1f1f; --h-c-ink:#fecaca; --h-a:#5a3115; --h-a-ink:#fed7aa; --h-d:#3e2563; --h-d-ink:#e9d5ff; --h-rh:#4a3f10; --h-rh-ink:#fef08a;
+  --shadow:none;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+.hidden{display:none!important}
+/* ---- top bar ---- */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:6px 14px 0;flex-wrap:wrap}
+.brand{font-weight:700;font-size:15px;white-space:nowrap;line-height:1.15}
+.brand small{display:block;font-weight:500;font-size:10.5px;color:var(--muted)}
+.projchips{display:flex;gap:5px;flex-wrap:wrap}
+.pchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 10px;cursor:pointer;font-weight:600;font-size:12.5px;display:flex;gap:5px;align-items:center}
+.pchip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pchip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.spacer{flex:1}
+.usermenu{display:flex;gap:6px;align-items:center;font-size:12.5px}
+.sync{font-size:11.5px;color:var(--muted)}
+.nav{max-width:1240px;margin:0 auto;display:flex;gap:0;padding:0 8px;overflow-x:auto}
+.nav button{border:0;background:none;padding:7px 10px;border-bottom:2px solid transparent;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap;font-size:13px}
+.nav button.on{color:var(--acc);border-color:var(--acc)}
+.nav .lead{font-size:9px;background:var(--p-amber-bg);color:var(--warn);border-radius:4px;padding:0 4px;margin-left:3px;vertical-align:middle}
+main{max-width:1240px;margin:0 auto;padding:12px 14px 30px}
+.demo{background:var(--p-amber-bg);border-bottom:1px solid var(--line);color:var(--warn);font-size:12px;padding:4px 14px;text-align:center}
+.note{background:var(--p-amber-bg);color:var(--warn);border-radius:var(--r);padding:6px 10px;font-size:12.5px}
+/* ---- generic ---- */
+h1{font-size:18px;margin:0 0 2px} h2{font-size:14.5px;margin:0 0 8px} h3{font-size:13px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.mt{margin-top:10px}.mt2{margin-top:16px}.mb{margin-bottom:10px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:4px 10px;cursor:pointer;font-weight:600;white-space:nowrap;font-size:13px}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)} .btn.pri:hover{filter:brightness(1.07)}
+[data-theme=dark] .btn.pri{color:#0b1220}
+.btn.danger{color:var(--bad)} .btn.sm{padding:2px 7px;font-size:12px} .btn.ghost{border-color:transparent;background:none}
+.btn:disabled{opacity:.5;cursor:default}
+.linkbtn{border:0;background:none;color:var(--acc);font-size:12px;cursor:pointer;padding:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:4px 10px;cursor:pointer;font-weight:600;color:var(--muted);font-size:13px}
+.seg button.on{background:var(--acc-soft);color:var(--acc)}
+.pnav{display:flex;align-items:center;gap:4px}
+.pnav .lbl{font-weight:700;min-width:140px;text-align:center}
+.pnav .btn{padding:3px 9px}
+input[type=text],input[type=password],input[type=date],input[type=month],input[type=email],select,textarea{border:1px solid var(--line);border-radius:7px;padding:4px 7px;background:var(--field);width:100%}
+textarea{resize:vertical;min-height:28px;line-height:1.35;overflow:hidden}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--focus);border-color:var(--acc)}
+textarea:disabled,select:disabled{opacity:.85}
+label.f{display:block;margin-bottom:8px} label.f>span{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:2px}
+.pill{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;background:var(--p-gray-bg);color:var(--p-gray);white-space:nowrap;line-height:1.6}
+.st-Done{background:var(--p-green-bg);color:var(--ok)} .st-Partial{background:var(--p-amber-bg);color:var(--warn)}
+.st-In-progress{background:var(--p-blue-bg);color:var(--p-blue)} .st-Planned{background:var(--p-indigo-bg);color:var(--p-indigo)}
+.st-Not-done{background:var(--p-red-bg);color:var(--bad)} .st-Deferred{background:var(--p-violet-bg);color:var(--purple)}
+.st-none,.st-Not-started,.st-Holiday,.st-Week-off{background:var(--p-gray-bg);color:var(--p-gray)} .st-Leave{background:var(--p-amber-bg);color:var(--warn)}
+.st-Dropped{background:var(--p-gray-bg);color:var(--muted);text-decoration:line-through} .st-Not-updated{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.hol-c{background:var(--h-c)!important;color:var(--h-c-ink)!important} .hol-a{background:var(--h-a)!important;color:var(--h-a-ink)!important}
+.hol-d{background:var(--h-d)!important;color:var(--h-d-ink)!important} .hol-rh{background:var(--h-rh)!important;color:var(--h-rh-ink)!important}
+select.status{width:auto;font-weight:600;font-size:11.5px;padding:1px 4px;border-radius:999px;border:0}
+.owner{display:inline-block;font-size:11px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:3px;color:var(--ink)}
+.empty{color:var(--muted);text-align:center;padding:12px;border:1px dashed var(--line);border-radius:var(--r);background:var(--card)}
+.pre{white-space:pre-wrap}
+.muted{color:var(--muted)} .small{font-size:12px} .b{font-weight:700} .err{color:var(--bad)}
+.bar{height:6px;background:var(--p-gray-bg);border-radius:99px;overflow:hidden;min-width:60px} .bar>i{display:block;height:100%;background:var(--ok)}
+.kpis{display:flex;gap:6px;flex-wrap:wrap}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:4px 10px;display:flex;align-items:baseline;gap:6px}
+.kpi b{font-size:16px;line-height:1.2} .kpi span{font-size:11px;color:var(--muted);font-weight:600}
+/* ---- item lists ---- */
+.items{display:flex;flex-direction:column;gap:6px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.item .t{font-weight:600}
+.item .meta{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.item .det{font-size:12.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;max-height:6em;overflow:hidden}
+.item .det.open{max-height:none}
+.item .more{font-size:12px;cursor:pointer;color:var(--acc);border:0;background:none;padding:0}
+.item .acts{display:flex;gap:3px}
+.item textarea{font-size:12.5px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.qcard{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:8px 10px;cursor:pointer}
+.qcard:hover{border-color:var(--acc)}
+.mini{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0;border-bottom:1px dashed var(--line)}
+.mini:last-child{border:0}
+/* ---- weekly ---- */
+.wk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:960px){.wk{grid-template-columns:1fr}}
+.task{border:1px solid var(--line);border-radius:var(--r);padding:7px 9px;background:var(--card);margin-bottom:6px;display:flex;flex-direction:column;gap:4px}
+.task .head{display:flex;gap:6px;align-items:flex-start}
+.task .head .t{flex:1;font-weight:600;white-space:pre-wrap}
+.task .meta{margin:0}
+.task textarea{font-size:12.5px}
+.task .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:600px){.task .grid2{grid-template-columns:1fr}}
+.task.mine{border-left:3px solid var(--acc)}
+.task.add{background:var(--soft)}
+.ochips{display:flex;gap:4px;flex-wrap:wrap}
+.ochip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 9px;font-size:12px;cursor:pointer;font-weight:600}
+.ochip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+[data-theme=dark] .ochip.on{color:#0b1220}
+.saved{font-size:11px;color:var(--ok);min-width:40px}
+.saving{color:var(--muted)}
+/* ---- tables ---- */
+table.t{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
+table.t th{background:var(--soft);font-size:11.5px;color:var(--muted)}
+table.t tr.we td{background:var(--off)}
+table.t tr.today td{background:var(--today)}
+table.t tr.yday td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+table.t td.date{white-space:nowrap;font-weight:600;width:110px}
+table.t td.dt{width:124px}
+table.t td.dt select{padding:3px 5px}
+.holtag{font-size:10.5px;font-weight:600;color:var(--h-c-ink);background:var(--h-c);border-radius:4px;padding:0 4px;margin-top:2px;white-space:normal;max-width:130px}
+.holtag.rh{color:var(--h-rh-ink);background:var(--h-rh)}
+@media(max-width:760px){
+  .dailytbl thead{display:none}
+  .dailytbl tr{display:block;border-bottom:1px solid var(--line);padding:5px}
+  .dailytbl td{display:block;border:0;padding:2px;width:auto!important}
+}
+.perf td,.perf th{white-space:nowrap}
+.perf td.name{font-weight:600}
+/* ---- holiday calendar ---- */
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.mm{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 8px}
+.mmh{font-weight:700;font-size:12.5px;margin-bottom:3px}
+.mmg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cd{font-size:11px;text-align:center;border-radius:4px;padding:2px 0;line-height:1.4}
+.cd.dh{color:var(--muted);font-weight:600;font-size:10px}
+.cd.we{background:var(--off);color:var(--muted)}
+.cd.now{outline:2px solid var(--acc);font-weight:700}
+.cd.hol-c,.cd.hol-a,.cd.hol-d,.cd.hol-rh{font-weight:700;cursor:help}
+.cd.sw{display:inline-block;width:14px;height:12px;padding:0;border:1px solid var(--line)}
+/* ---- modal / toast ---- */
+.ov{position:fixed;inset:0;background:rgba(5,10,20,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:36px 12px;overflow:auto}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:10px;width:100%;max-width:580px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal.wide{max-width:900px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:7px 14px;border-radius:7px;z-index:60;max-width:90vw;font-size:13px}
+.toast.bad{background:var(--bad);color:#fff}
+/* ---- login ---- */
+.login{max-width:360px;margin:8vh auto;padding:0 12px}
+.login .card{padding:20px}
+/* ---- report document (always paper-white) ---- */
+.docwrap{background:var(--soft);border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:auto}
+.doc{background:#fff;color:#111;max-width:820px;margin:0 auto;padding:36px 44px;box-shadow:0 1px 4px rgba(0,0,0,.15);font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:13.5px;color-scheme:light}
+.doc h1{font-size:20px;margin:0 0 2px;color:#1f3a8a} .doc h2{font-size:15px;margin:18px 0 7px;color:#1f3a8a;border-bottom:1px solid #c7d2fe;padding-bottom:3px}
+.doc h3{font-size:13.5px;margin:12px 0 5px}
+.doc table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+.doc th,.doc td{border:1px solid #9aa4b2;padding:4px 6px;text-align:left;vertical-align:top;font-size:12.5px;color:#111}
+.doc th{background:#e8eefc}
+.doc ul{margin:4px 0 8px 18px;padding:0} .doc li{margin:2px 0}
+.doc .hdr{display:flex;justify-content:space-between;border-bottom:2px solid #1f3a8a;padding-bottom:8px;margin-bottom:6px}
+.doc[contenteditable=true]:focus{outline:2px dashed #c7d6fb}
+@media print{
+  body.printing .top, body.printing .demo, body.printing main > *:not(#printarea){display:none!important}
+  body.printing{background:#fff}
+  body.printing main{padding:0;max-width:none}
+  body.printing #printarea{display:block!important}
+  body.printing .doc{box-shadow:none;padding:0;max-width:none}
+}
+#printarea{display:none}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ======================= CONFIG — edit these ======================= */
+const CONFIG = {
+  API_URL: "",                       // paste your Apps Script Web App URL here (ends with /exec). Empty = demo mode.
+  TITLE: "Team Work Tracker",
+  SUBTITLE: "ICS & CPRI · C-DAC Hyderabad",
+  POLL_SECONDS: 60                   // how often open pages pick up teammates' changes
+};
+
+/* ===================== TEAM TRACKER CORE =====================
+ * Shared by the Apps Script backend (Code.gs) and the app's demo mode.
+ * All permission checks live here.
+ * env = { store, now(): ISO string, uuid(): string, hash(str): hex, cache: {get,put,remove} }
+ * store = { all(table): rows[], putMany(table, rows[]) }   (rows are plain objects of strings)
+ */
+var AUDIT = ['createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deleted'];
+var TABLES = {
+  members:   ['id', 'name', 'username', 'email', 'location', 'role', 'active', 'passHash', 'salt', 'mustChange', 'lastLogin'].concat(AUDIT),
+  projects:  ['id', 'code', 'name', 'description', 'startMonth', 'color', 'memberIds', 'active'].concat(AUDIT),
+  goals:     ['id', 'projectId', 'year', 'title', 'description', 'ownerIds', 'targetDate', 'status', 'remarks'].concat(AUDIT),
+  quarters:  ['id', 'projectId', 'quarter', 'title', 'details', 'goalId', 'ownerIds', 'status', 'remarks'].concat(AUDIT),
+  months:    ['id', 'projectId', 'month', 'title', 'details', 'quarterId', 'ownerIds', 'status', 'remarks'].concat(AUDIT),
+  weeks:     ['id', 'projectId', 'weekStart', 'title', 'ownerIds', 'expected', 'status', 'update', 'challenges', 'remarks', 'monthId'].concat(AUDIT),
+  weekNotes: ['id', 'projectId', 'weekStart', 'attendees', 'notes', 'decisions'].concat(AUDIT),
+  daily:     ['id', 'memberId', 'date', 'projectId', 'dayType', 'activities', 'remarks'].concat(AUDIT),
+  holidays:  ['id', 'date', 'name', 'type', 'notes'].concat(AUDIT),
+  sessions:  ['id', 'memberId', 'expires', 'createdAt']
+};
+var DATA_TABLES = ['projects', 'goals', 'quarters', 'months', 'weeks', 'weekNotes', 'daily', 'holidays'];
+var HOLIDAY_TYPES = ['Compulsory', 'Additional', 'Declared', 'Restricted'];
+var PLAN_TABLES = ['goals', 'quarters', 'months'];
+var SESSION_DAYS = 30;
+var MAX_TEXT = 8000;
+
+function makeCore(env) {
+  var store = env.store;
+
+  function err(msg, extra) { var e = new Error(msg); if (extra) e.extra = extra; return e; }
+  function csv(s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function live(r) { return r && r.deleted !== 'yes'; }
+  function byId(table, id) {
+    var rows = store.all(table);
+    for (var i = 0; i < rows.length; i++) if (rows[i].id === id) return rows[i];
+    return null;
+  }
+  function clean(table, row) {
+    var out = {};
+    TABLES[table].forEach(function (h) {
+      if (row[h] !== undefined && row[h] !== null) out[h] = String(row[h]).slice(0, MAX_TEXT);
+    });
+    return out;
+  }
+  function publicMember(m) {
+    return { id: m.id, name: m.name, username: m.username, email: m.email, location: m.location, role: m.role,
+      active: m.active, mustChange: m.mustChange, lastLogin: m.lastLogin, hasPassword: m.passHash ? 'yes' : 'no',
+      createdAt: m.createdAt, updatedAt: m.updatedAt, deleted: m.deleted };
+  }
+  function hashPw(pw, salt) {
+    var h = salt + '|' + pw;
+    for (var i = 0; i < 300; i++) h = env.hash(h + '|' + salt);
+    return h;
+  }
+  function setPw(m, pw) {
+    if (String(pw || '').length < 6) throw err('Password must be at least 6 characters');
+    m.salt = env.uuid().replace(/-/g, '').slice(0, 16);
+    m.passHash = hashPw(String(pw), m.salt);
+  }
+  function isAdmin(me) { return me && me.role === 'admin'; }
+  function project(id) { var p = byId('projects', id); return live(p) ? p : null; }
+  function inProject(me, p) { return !!p && (isAdmin(me) || csv(p.memberIds).indexOf(me.id) >= 0); }
+  function isOwner(me, row) { var o = csv(row.ownerIds); return o.indexOf(me.id) >= 0 || o.indexOf('*') >= 0; }
+  function visibleProjectIds(me) {
+    return store.all('projects').filter(function (p) { return live(p) && inProject(me, p); }).map(function (p) { return p.id; });
+  }
+
+  /* ---------- sessions ---------- */
+  function newSession(m) {
+    var token = env.uuid() + env.uuid();
+    var exp = new Date(Date.parse(env.now()) + SESSION_DAYS * 864e5).toISOString();
+    var rows = store.all('sessions').filter(function (s) { return s.expires > env.now(); });   // keep store small
+    store.putMany('sessions', [{ id: env.hash(token), memberId: m.id, expires: exp, createdAt: env.now() }]);
+    if (rows.length > 200) { /* stale rows are ignored; cleaned by cleanup() in Code.gs */ }
+    return token;
+  }
+  function auth(token) {
+    if (!token) throw err('AUTH');
+    var h = env.hash(String(token));
+    var s = byId('sessions', h);
+    if (!s || s.expires <= env.now()) throw err('AUTH');
+    var m = byId('members', s.memberId);
+    if (!live(m) || m.active !== 'yes') throw err('AUTH');
+    return { me: m, session: s };
+  }
+
+  /* ---------- validation ---------- */
+  var RX = { month: /^\d{4}-(0[1-9]|1[0-2])$/, date: /^\d{4}-\d{2}-\d{2}$/, year: /^\d{4}$/ };
+  function need(cond, msg) { if (!cond) throw err(msg); }
+  function validate(table, r) {
+    if (table === 'projects') {
+      need(r.name && r.code, 'Project name and code are required');
+      need(RX.month.test(r.startMonth || ''), 'Project start month must be YYYY-MM');
+    }
+    if (PLAN_TABLES.indexOf(table) >= 0 || table === 'weeks') need(String(r.title || '').trim(), 'Title is required');
+    if (table === 'goals') need(RX.year.test(r.year || ''), 'Plan year is required');
+    if (table === 'quarters') need(RX.month.test(r.quarter || ''), 'Quarter is required');
+    if (table === 'months') need(RX.month.test(r.month || ''), 'Month is required');
+    if (table === 'weeks' || table === 'weekNotes') {
+      need(RX.date.test(r.weekStart || ''), 'Week start date is required');
+      need(new Date(r.weekStart + 'T00:00:00Z').getUTCDay() === 1, 'Week must start on a Monday');
+    }
+    if (table === 'daily') need(RX.date.test(r.date || ''), 'Date is required');
+    if (table === 'holidays') {
+      need(RX.date.test(r.date || '') && String(r.name || '').trim(), 'Holiday date and name are required');
+      need(HOLIDAY_TYPES.indexOf(r.type) >= 0, 'Holiday type must be one of ' + HOLIDAY_TYPES.join(', '));
+    }
+    if (DATA_TABLES.indexOf(table) >= 0 && ['projects', 'daily', 'holidays'].indexOf(table) < 0) need(project(r.projectId), 'Unknown project');
+  }
+
+  /* ---------- save ---------- */
+  var MEMBER_EDITABLE = { goals: ['status', 'remarks'], quarters: ['status', 'remarks'], months: ['status', 'remarks'] };
+
+  function save(me, table, input) {
+    if (DATA_TABLES.indexOf(table) < 0 && table !== 'members') throw err('Unknown table');
+    var incoming = clean(table, input || {});
+    var base = input && input._base;
+    if (table === 'weekNotes') incoming.id = incoming.projectId + '_' + incoming.weekStart;
+    if (table === 'daily') {
+      if (!isAdmin(me) || !incoming.memberId) incoming.memberId = me.id;
+      incoming.id = incoming.memberId + '_' + incoming.date;
+    }
+    var existing = incoming.id ? byId(table, incoming.id) : null;
+    if (existing && existing.deleted === 'yes' && table !== 'daily' && table !== 'weekNotes') throw err('This item was deleted');
+    if (existing && base && existing.updatedAt && base !== existing.updatedAt) {
+      throw err('Someone else changed this a moment ago. Your screen has been refreshed — please check and save again.',
+        { conflict: true, current: table === 'members' ? publicMember(existing) : existing });
+    }
+    var row;
+    if (table === 'members') {
+      need(isAdmin(me), 'Only the team lead can manage members');
+      row = existing ? JSON.parse(JSON.stringify(existing)) : {};
+      ['name', 'username', 'email', 'location', 'role', 'active'].forEach(function (k) { if (incoming[k] !== undefined) row[k] = incoming[k]; });
+      row.username = String(row.username || '').trim().toLowerCase();
+      need(row.name && /^[a-z0-9._-]{3,30}$/.test(row.username), 'Name and a username (3–30 letters/digits) are required');
+      need(['admin', 'member'].indexOf(row.role || 'member') >= 0, 'Bad role');
+      row.role = row.role || 'member'; row.active = row.active === 'no' ? 'no' : 'yes';
+      var clash = store.all('members').filter(function (m) { return live(m) && m.username === row.username && m.id !== row.id; });
+      need(!clash.length, 'Username already taken');
+      if (existing && existing.id === me.id) need(row.role === 'admin' && row.active === 'yes', 'You cannot remove your own admin access');
+      if (!existing) {
+        row.id = row.username;
+        if (byId('members', row.id)) row.id = row.username + '-' + env.uuid().slice(0, 4);
+        setPw(row, input._password); row.mustChange = 'yes';
+        row.createdAt = env.now(); row.createdBy = me.id;
+      }
+    } else if (table === 'holidays') {
+      need(isAdmin(me), 'Only the team lead can edit the holiday calendar');
+      row = existing ? Object.assign({}, existing, incoming) : incoming;
+    } else if (table === 'projects') {
+      need(isAdmin(me), 'Only the team lead can manage projects');
+      row = existing ? Object.assign({}, existing, incoming) : incoming;
+      row.memberIds = csv(row.memberIds).join(',');
+    } else if (PLAN_TABLES.indexOf(table) >= 0) {
+      if (isAdmin(me)) row = existing ? Object.assign({}, existing, incoming) : incoming;
+      else {
+        need(existing, 'Only the team lead can add plan items');
+        need(inProject(me, project(existing.projectId)) && isOwner(me, existing), 'You can only update items you own');
+        row = Object.assign({}, existing);
+        MEMBER_EDITABLE[table].forEach(function (k) { if (incoming[k] !== undefined) row[k] = incoming[k]; });
+      }
+    } else if (table === 'weeks' || table === 'weekNotes') {
+      if (existing) need(inProject(me, project(existing.projectId)), 'Not your project');
+      row = existing ? Object.assign({}, existing, incoming) : incoming;
+      need(inProject(me, project(row.projectId)), 'Not your project');
+      if (table === 'weeks') row.ownerIds = csv(row.ownerIds).join(',') || '*';
+    } else if (table === 'daily') {
+      need(incoming.memberId === me.id, 'Daily sheets are personal — you can only fill your own');
+      row = existing ? Object.assign({}, existing, incoming) : incoming;
+      row.deleted = '';
+      if (!row.projectId) { var vp = visibleProjectIds(me); row.projectId = vp[0] || ''; }
+    }
+    if (!row.id) row.id = table.slice(0, 1) + '-' + env.uuid().slice(0, 12);
+    if (table !== 'members') validate(table, row);
+    if (!existing) { row.createdAt = row.createdAt || env.now(); row.createdBy = row.createdBy || me.id; }
+    row.updatedAt = env.now(); row.updatedBy = me.id;
+    if (!existing && table !== 'daily' && table !== 'weekNotes') row.deleted = '';
+    store.putMany(table, [row]);
+    return table === 'members' ? publicMember(row) : row;
+  }
+
+  function remove(me, table, id) {
+    if (DATA_TABLES.indexOf(table) < 0 && table !== 'members') throw err('Unknown table');
+    var row = byId(table, id);
+    need(live(row), 'Item not found');
+    var ok = isAdmin(me);
+    if (!ok && table === 'weeks') ok = row.createdBy === me.id && inProject(me, project(row.projectId));
+    if (!ok && table === 'daily') ok = row.memberId === me.id;
+    need(ok, 'You do not have permission to delete this');
+    if (table === 'members') need(row.id !== me.id, 'You cannot delete yourself');
+    row = Object.assign({}, row, { deleted: 'yes', updatedAt: env.now(), updatedBy: me.id });
+    store.putMany(table, [row]);
+    return table === 'members' ? publicMember(row) : row;
+  }
+
+  /* ---------- read ---------- */
+  function bootstrap(me, since) {
+    var pids = visibleProjectIds(me);
+    var changed = function (r) { return !since || (r.updatedAt || '') > since; };
+    var out = { serverTime: env.now(), full: !since };
+    out.me = publicMember(me);
+    out.members = store.all('members').filter(changed).map(publicMember);
+    out.projects = store.all('projects').filter(function (p) { return changed(p) && (isAdmin(me) || pids.indexOf(p.id) >= 0); });
+    ['goals', 'quarters', 'months', 'weeks', 'weekNotes'].forEach(function (t) {
+      out[t] = store.all(t).filter(function (r) { return changed(r) && pids.indexOf(r.projectId) >= 0; });
+    });
+    out.daily = store.all('daily').filter(function (r) { return changed(r) && (isAdmin(me) || r.memberId === me.id); });
+    out.holidays = store.all('holidays').filter(changed);
+    return out;
+  }
+
+  /* ---------- import (team lead only) ---------- */
+  function importData(me, payload) {
+    need(isAdmin(me), 'Only the team lead can import');
+    var counts = {};
+    var members = (payload.members || []).map(function (m) {
+      var ex = byId('members', m.id), row = clean('members', m);
+      delete row.passHash; delete row.salt;
+      if (ex) {
+        row = Object.assign({}, ex, row, { passHash: ex.passHash, salt: ex.salt, mustChange: ex.mustChange });
+        if (ex.id === me.id) { row.role = 'admin'; row.active = 'yes'; }
+      } else { row.passHash = ''; row.salt = ''; row.mustChange = 'yes'; }
+      row.username = String(row.username || row.id).toLowerCase();
+      row.updatedAt = env.now();
+      return row;
+    });
+    if (members.length) { store.putMany('members', members); counts.members = members.length; }
+    DATA_TABLES.forEach(function (t) {
+      var rows = (payload[t] || []).map(function (r) {
+        var row = clean(t, r);
+        if (!row.id) row.id = t.slice(0, 1) + '-' + env.uuid().slice(0, 12);
+        row.createdAt = row.createdAt || env.now(); row.createdBy = row.createdBy || 'import';
+        row.updatedAt = env.now(); row.updatedBy = me.id; row.deleted = row.deleted || '';
+        return row;
+      });
+      if (rows.length) { store.putMany(t, rows); counts[t] = rows.length; }
+    });
+    return counts;
+  }
+
+  /* ---------- dispatcher ---------- */
+  function handle(p) {
+    p = p || {};
+    try {
+      if (p.action === 'ping') return { ok: true, time: env.now() };
+      if (p.action === 'login') {
+        var u = String(p.username || '').trim().toLowerCase();
+        var key = 'fail_' + u, fails = Number(env.cache.get(key) || 0);
+        if (fails >= 8) throw err('Too many wrong attempts. Wait 10 minutes and try again.');
+        var m = store.all('members').filter(function (x) { return live(x) && x.username === u; })[0];
+        if (!m || m.active !== 'yes' || !m.passHash || hashPw(String(p.password || ''), m.salt) !== m.passHash) {
+          env.cache.put(key, String(fails + 1), 600);
+          throw err(m && !m.passHash ? 'No password set for this account yet — ask the team lead.' : 'Wrong username or password');
+        }
+        env.cache.remove(key);
+        m = Object.assign({}, m, { lastLogin: env.now() });
+        store.putMany('members', [m]);
+        return { ok: true, token: newSession(m), me: publicMember(m) };
+      }
+      var a = auth(p.token), me = a.me;
+      switch (p.action) {
+        case 'logout':
+          store.putMany('sessions', [Object.assign({}, a.session, { expires: env.now() })]);
+          return { ok: true };
+        case 'bootstrap': return Object.assign({ ok: true }, bootstrap(me, p.since || ''));
+        case 'save': return { ok: true, row: save(me, p.table, p.row) };
+        case 'remove': return { ok: true, row: remove(me, p.table, p.id) };
+        case 'changePassword': {
+          need(hashPw(String(p.oldPassword || ''), me.salt) === me.passHash, 'Current password is wrong');
+          var mm = Object.assign({}, me); setPw(mm, p.newPassword); mm.mustChange = 'no'; mm.updatedAt = env.now();
+          store.putMany('members', [mm]);
+          return { ok: true, me: publicMember(mm) };
+        }
+        case 'setPassword': {
+          need(isAdmin(me), 'Only the team lead can reset passwords');
+          var t = byId('members', p.memberId); need(live(t), 'Member not found');
+          t = Object.assign({}, t); setPw(t, p.password); t.mustChange = t.id === me.id ? 'no' : 'yes'; t.updatedAt = env.now();
+          store.putMany('members', [t]);
+          return { ok: true, row: publicMember(t) };
+        }
+        case 'importData': return { ok: true, counts: importData(me, p.data || {}) };
+        default: throw err('Unknown action');
+      }
+    } catch (e) {
+      var out = { ok: false, error: String(e && e.message || e) };
+      if (e && e.extra) Object.assign(out, e.extra);
+      return out;
+    }
+  }
+
+  return { handle: handle, hashPw: hashPw, setPw: setPw };
+}
+
+/* built-in holiday list: 2026 = C-DAC holiday list PDF; 2027 = DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (C-DAC additional holidays provisional) */
+const BUILTIN_HOLIDAYS = [{"id": "hol-2026-01-14-makar-sankranti", "date": "2026-01-14", "name": "Makar Sankranti", "type": "Additional", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-26-republic-day", "date": "2026-01-26", "name": "Republic Day", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-04-holi", "date": "2026-03-04", "name": "Holi", "type": "Additional", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-21-eid-ul-fitr", "date": "2026-03-21", "name": "Eid ul Fitr", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-31-mahavir-jayanti", "date": "2026-03-31", "name": "Mahavir Jayanti", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-03-good-friday", "date": "2026-04-03", "name": "Good Friday", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-14-birthday-of-dr-b-r-ambedkar", "date": "2026-04-14", "name": "Birthday of Dr. B. R. Ambedkar", "type": "Declared", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-05-01-buddha-purnima", "date": "2026-05-01", "name": "Buddha Purnima", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-05-28-eid-uz-zuha-bakrid", "date": "2026-05-28", "name": "Eid uz Zuha (Bakrid)", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-06-26-muhararm", "date": "2026-06-26", "name": "Muhararm", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-08-15-independence-day", "date": "2026-08-15", "name": "Independence Day", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-08-26-eid-e-milad", "date": "2026-08-26", "name": "Eid-E-Milad", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-09-14-ganesh-chaturthi-vinayak-chaturthi", "date": "2026-09-14", "name": "Ganesh Chaturthi/ Vinayak Chaturthi", "type": "Additional", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-02-mahatma-gandhi-jayanti", "date": "2026-10-02", "name": "Mahatma Gandhi Jayanti", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-20-dussehra-vijaya-dashmi", "date": "2026-10-20", "name": "Dussehra (Vijaya Dashmi)", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-08-diwali-deepavali", "date": "2026-11-08", "name": "Diwali (Deepavali)", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-24-guru-nanak-jayanti", "date": "2026-11-24", "name": "Guru Nanak Jayanti", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-12-25-christmas", "date": "2026-12-25", "name": "Christmas", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-01-new-year", "date": "2026-01-01", "name": "New Year", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-03-hazarat-alis-birthday", "date": "2026-01-03", "name": "Hazarat Alis Birthday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-23-basant-panchami", "date": "2026-01-23", "name": "Basant Panchami", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-01-guru-ravi-das-birthday", "date": "2026-02-01", "name": "Guru Ravi Das Birthday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-12-swami-dayananda-saraswati-jayanti", "date": "2026-02-12", "name": "Swami Dayananda Saraswati Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-15-maha-shivratri", "date": "2026-02-15", "name": "Maha Shivratri", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-19-shivaji-jayanti", "date": "2026-02-19", "name": "Shivaji Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-03-holika-dahan", "date": "2026-03-03", "name": "Holika Dahan", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-19-chaitra-sukladi-gudi-padava-ugadi-cheti-", "date": "2026-03-19", "name": "Chaitra Sukladi/ Gudi Padava/Ugadi/ Cheti Chand", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-20-jamat-ul-vida", "date": "2026-03-20", "name": "Jamat Ul Vida", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-05-easter-sunday", "date": "2026-04-05", "name": "Easter Sunday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-15-vaisakhadi-bahag-bihu", "date": "2026-04-15", "name": "Vaisakhadi/ Bahag Bihu", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-05-09-guru-rabindranaths-jayanti", "date": "2026-05-09", "name": "Guru Rabindranaths Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-07-16-rath-yatra", "date": "2026-07-16", "name": "Rath Yatra", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-08-28-raksha-bandhan", "date": "2026-08-28", "name": "Raksha Bandhan", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-18-dussehra-saptami", "date": "2026-10-18", "name": "Dussehra Saptami", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-19-dussehra-mahashtami", "date": "2026-10-19", "name": "Dussehra Mahashtami", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-26-maharishi-valmiki-jayanti", "date": "2026-10-26", "name": "Maharishi Valmiki Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-29-karaka-chaturthi-karwa-chouth", "date": "2026-10-29", "name": "Karaka Chaturthi (Karwa Chouth)", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-09-govardhan-puja", "date": "2026-11-09", "name": "Govardhan Puja", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-11-bhai-duj", "date": "2026-11-11", "name": "Bhai Duj", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-15-pratihar-shashthi-surya-shashthi-chhat-p", "date": "2026-11-15", "name": "Pratihar Shashthi / Surya Shashthi (Chhat Puja)", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-12-23-hazarat-alis-birthday", "date": "2026-12-23", "name": "Hazarat Alis Birthday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-12-24-christmas-eve", "date": "2026-12-24", "name": "Christmas Eve", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2027-01-26-republic-day", "date": "2027-01-26", "name": "Republic Day", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-03-10-id-ul-fitr", "date": "2027-03-10", "name": "Id-ul-Fitr", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-03-26-good-friday", "date": "2027-03-26", "name": "Good Friday", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-04-19-mahavir-jayanti", "date": "2027-04-19", "name": "Mahavir Jayanti", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-05-17-id-ul-zuha-bakrid", "date": "2027-05-17", "name": "Id-ul-Zuha (Bakrid)", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-05-20-buddha-purnima", "date": "2027-05-20", "name": "Buddha Purnima", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-06-16-muharram", "date": "2027-06-16", "name": "Muharram", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-08-15-independence-day", "date": "2027-08-15", "name": "Independence Day", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-08-15-milad-un-nabi-id-e-milad", "date": "2027-08-15", "name": "Milad-un-Nabi / Id-e-Milad", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-10-02-mahatma-gandhi-jayanti", "date": "2027-10-02", "name": "Mahatma Gandhi Jayanti", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-10-09-dussehra-vijaya-dashmi", "date": "2027-10-09", "name": "Dussehra (Vijaya Dashmi)", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-10-29-diwali-deepavali", "date": "2027-10-29", "name": "Diwali (Deepavali)", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-11-14-guru-nanak-jayanti", "date": "2027-11-14", "name": "Guru Nanak Jayanti", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-12-25-christmas", "date": "2027-12-25", "name": "Christmas", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-01-14-makar-sankranti", "date": "2027-01-14", "name": "Makar Sankranti", "type": "Additional", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-03-23-holi", "date": "2027-03-23", "name": "Holi", "type": "Additional", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-09-04-ganesh-chaturthi-vinayak-chaturthi", "date": "2027-09-04", "name": "Ganesh Chaturthi / Vinayak Chaturthi", "type": "Additional", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-04-14-birthday-of-dr-b-r-ambedkar", "date": "2027-04-14", "name": "Birthday of Dr. B. R. Ambedkar", "type": "Declared", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-01-01-new-year", "date": "2027-01-01", "name": "New Year", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-01-15-pongal-guru-gobind-singh-s-birthday", "date": "2027-01-15", "name": "Pongal / Guru Gobind Singh's Birthday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-02-11-basant-panchami-sri-panchami", "date": "2027-02-11", "name": "Basant Panchami / Sri Panchami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-02-19-shivaji-jayanti", "date": "2027-02-19", "name": "Shivaji Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-02-20-guru-ravi-das-birthday", "date": "2027-02-20", "name": "Guru Ravi Das Birthday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-02-swami-dayananda-saraswati-jayanti", "date": "2027-03-02", "name": "Swami Dayananda Saraswati Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-05-jamat-ul-vida", "date": "2027-03-05", "name": "Jamat Ul Vida", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-06-maha-shivratri", "date": "2027-03-06", "name": "Maha Shivratri", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-22-holika-dahan", "date": "2027-03-22", "name": "Holika Dahan", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-28-easter-sunday", "date": "2027-03-28", "name": "Easter Sunday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-04-07-chaitra-sukladi-gudi-padava-ugadi-cheti-", "date": "2027-04-07", "name": "Chaitra Sukladi / Gudi Padava / Ugadi / Cheti Chand", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-04-14-vaisakhi-vishu-meshadi", "date": "2027-04-14", "name": "Vaisakhi / Vishu / Meshadi", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-04-15-vaisakhadi-bahag-bihu", "date": "2027-04-15", "name": "Vaisakhadi / Bahag Bihu", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-05-09-guru-rabindranath-s-jayanti", "date": "2027-05-09", "name": "Guru Rabindranath's Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-07-05-rath-yatra", "date": "2027-07-05", "name": "Rath Yatra", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-08-15-parsi-new-year-navroz", "date": "2027-08-15", "name": "Parsi New Year / Navroz", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-08-17-raksha-bandhan", "date": "2027-08-17", "name": "Raksha Bandhan", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-09-12-onam", "date": "2027-09-12", "name": "Onam", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-06-dussehra-saptami", "date": "2027-10-06", "name": "Dussehra Saptami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-07-dussehra-mahashtami", "date": "2027-10-07", "name": "Dussehra Mahashtami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-08-dussehra-mahanavami", "date": "2027-10-08", "name": "Dussehra Mahanavami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-15-maharishi-valmiki-jayanti", "date": "2027-10-15", "name": "Maharishi Valmiki Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-18-karaka-chaturthi-karwa-chouth", "date": "2027-10-18", "name": "Karaka Chaturthi (Karwa Chouth)", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-28-naraka-chaturdasi", "date": "2027-10-28", "name": "Naraka Chaturdasi", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-30-govardhan-puja", "date": "2027-10-30", "name": "Govardhan Puja", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-31-bhai-duj", "date": "2027-10-31", "name": "Bhai Duj", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-11-04-pratihar-shashthi-surya-shashthi-chhath-", "date": "2027-11-04", "name": "Pratihar Shashthi / Surya Shashthi (Chhath Puja)", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-11-24-guru-teg-bahadur-s-martyrdom-day", "date": "2027-11-24", "name": "Guru Teg Bahadur's Martyrdom Day", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-12-12-hazarat-ali-s-birthday", "date": "2027-12-12", "name": "Hazarat Ali's Birthday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-12-24-christmas-eve", "date": "2027-12-24", "name": "Christmas Eve", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}];
+/* ===================== TEAM WORK TRACKER — APP ===================== */
+const DEMO = !CONFIG.API_URL;
+const TBL = ['members', 'projects', 'goals', 'quarters', 'months', 'weeks', 'weekNotes', 'daily', 'holidays'];
+const HOL_TYPES = ['Compulsory', 'Additional', 'Declared', 'Restricted'];
+const WEEK_STATUS = ['Planned', 'In progress', 'Done', 'Partial', 'Not done', 'Deferred', 'Dropped'];
+const PLAN_STATUS = ['Not started', 'In progress', 'Done', 'Partial', 'Deferred', 'Dropped'];
+const DAY_TYPES = ['Working', 'Half day', 'On duty / Tour', 'Leave', 'Holiday', 'Week off'];
+const LOCATIONS = ['Hyderabad', 'Bangalore', 'Other'];
+const COLORS = ['#2563eb', '#c2410c', '#15803d', '#7c3aed', '#0e7490', '#be123c', '#4d7c0f', '#a16207'];
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { } }
+};
+
+/* ---------------- tiny DOM helper ---------------- */
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (k === 'value') e.value = v;
+    else if (k === 'checked' || k === 'selected' || k === 'disabled') e[k] = !!v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(9)) {
+    if (k == null || k === false) continue;
+    e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const csv = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+function toast(msg, bad) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast' + (bad ? ' bad' : '') }, msg);
+  document.body.append(t); setTimeout(() => t.remove(), bad ? 6000 : 2600);
+}
+
+/* ---------------- dates (local time) ---------------- */
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const today = () => iso(new Date());
+const mondayOf = s => { const d = parse(s); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return iso(d); };
+const monthOf = s => s.slice(0, 7);
+const addMonths = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const monthsBetween = (a, b) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MNF = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const monthLabel = (m, full) => { const [y, mo] = m.split('-').map(Number); return (full ? MNF : MN)[mo - 1] + ' ' + y; };
+const dLabel = s => { const d = parse(s); return `${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`; };
+const dShort = s => { const d = parse(s); return `${d.getDate()} ${MN[d.getMonth()]}`; };
+const lastDay = m => { const [y, mo] = m.split('-').map(Number); return iso(new Date(y, mo, 0)); };
+const daysIn = (a, b) => { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out; };
+const isWeekend = s => { const g = parse(s).getDay(); return g === 0 || g === 6; };
+const weekRange = w => `${dShort(w)} – ${dShort(addDays(w, 4))}`;
+const weekMonth = w => monthOf(addDays(w, 2));          // a week belongs to the month its Wednesday falls in
+const weekIn = (w, a, b) => { const x = addDays(w, 2); return x >= a && x <= b; };
+
+/* holidays: Compulsory / Additional / Declared close the office; Restricted (RH) is optional per person */
+let _hol = null, _holKey = '';
+function holMap() {
+  const key = D.holidays.size + '|' + S.serverTime;
+  if (_hol && _holKey === key) return _hol;
+  _hol = new Map(); _holKey = key;
+  rows('holidays').forEach(x => { if (!_hol.has(x.date)) _hol.set(x.date, []); _hol.get(x.date).push(x); });
+  return _hol;
+}
+const holidaysOn = d => holMap().get(d) || [];
+const isHoliday = d => holidaysOn(d).some(x => x.type !== 'Restricted');
+const isOff = d => isWeekend(d) || isHoliday(d);
+const dayDefault = d => isWeekend(d) ? 'Week off' : isHoliday(d) ? 'Holiday' : 'Working';
+
+/* project-relative quarters & plan years */
+function projStart(p) { return (p && p.startMonth) || '2026-01'; }
+function quarterStartFor(p, m) { const off = monthsBetween(projStart(p), m); return addMonths(projStart(p), Math.floor(off / 3) * 3); }
+function quarterNo(p, q) { return Math.floor(monthsBetween(projStart(p), q) / 3) + 1; }
+function quarterLabel(p, q, short) {
+  const e = addMonths(q, 2), n = quarterNo(p, q);
+  const span = `${MN[+q.slice(5) - 1]}–${MN[+e.slice(5) - 1]} ${e.slice(0, 4)}`;
+  return short ? `Q${n}` : `Q${n} · ${span}`;
+}
+function planYearStart(p, y) { return `${y}-${projStart(p).slice(5)}`; }
+function planYearOf(p, m) { const ys = projStart(p).slice(5); return m.slice(5) >= ys ? m.slice(0, 4) : String(+m.slice(0, 4) - 1); }
+function planYearLabel(p, y) {
+  const s = planYearStart(p, y), e = addMonths(s, 11), n = +y - +projStart(p).slice(0, 4) + 1;
+  const span = s.slice(5) === '01' ? y : `${y}–${String(+y + 1).slice(2)}`;
+  return `${span}  (Year ${n} · ${MN[+s.slice(5) - 1]} ${s.slice(0, 4)} – ${MN[+e.slice(5) - 1]} ${e.slice(0, 4)})`;
+}
+function quartersOfYear(p, y) { const s = planYearStart(p, y); return [0, 3, 6, 9].map(k => addMonths(s, k)); }
+
+/* ---------------- state & data cache ---------------- */
+const D = {}; TBL.forEach(t => D[t] = new Map());
+const S = {
+  token: LS.get('tt_token', ''), me: null, serverTime: '', view: 'home', project: LS.get('tt_project', ''),
+  planTab: 'month', month: monthOf(today()), quarter: '', year: '', week: mondayOf(today()),
+  dailyMonth: monthOf(addDays(today(), -1)), dailyMember: '', onlyMine: false, adminTab: 'team',
+  rep: { type: 'monthly', project: '', month: addMonths(monthOf(today()), +today().slice(8) <= 10 ? -1 : 0), quarter: '', year: '' },
+  perf: { type: 'month', month: addMonths(monthOf(today()), +today().slice(8) <= 10 ? -1 : 0), quarter: '', year: '', from: '', to: '', project: '' },
+  syncing: false, lastSyncOk: null
+};
+const rows = (t, f) => [...D[t].values()].filter(r => r.deleted !== 'yes' && (!f || f(r)));
+const member = id => D.members.get(id);
+const mname = id => id === '*' ? 'Team' : (member(id) ? member(id).name : id);
+const isAdmin = () => S.me && S.me.role === 'admin';
+const proj = () => D.projects.get(S.project);
+const myProjects = () => rows('projects', p => p.active !== 'no' && (isAdmin() || csv(p.memberIds).includes(S.me.id))).sort((a, b) => a.code.localeCompare(b.code));
+const projMembers = p => csv(p && p.memberIds).map(member).filter(Boolean);
+const byTitle = (a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.title.localeCompare(b.title);
+
+function mergeData(r) {
+  if (r.full) TBL.forEach(t => D[t].clear());
+  TBL.forEach(t => (r[t] || []).forEach(x => { if (x.deleted === 'yes') D[t].delete(x.id); else D[t].set(x.id, x); }));
+  if (r.me) S.me = r.me;
+  S.serverTime = r.serverTime || S.serverTime;
+}
+function persistCache() {
+  const o = { serverTime: S.serverTime, me: S.me };
+  TBL.forEach(t => o[t] = [...D[t].values()]);
+  LS.set('tt_cache_' + (S.me ? S.me.id : ''), o);
+}
+function loadCache(uid) {
+  const o = LS.get('tt_cache_' + uid, null);
+  if (!o) return false;
+  mergeData(Object.assign({ full: true }, o)); return true;
+}
+
+/* ---------------- API ---------------- */
+let demoCore = null;
+function demoEnv() {
+  const db = LS.get('tt_demo_db', {});
+  const mem = {};
+  const store = {
+    all: t => db[t] || [],
+    putMany(t, list) {
+      const arr = db[t] = db[t] || [];
+      const idx = new Map(arr.map((r, i) => [r.id, i]));
+      list.forEach(r => { if (idx.has(r.id)) arr[idx.get(r.id)] = Object.assign({}, arr[idx.get(r.id)], r); else { idx.set(r.id, arr.length); arr.push(r); } });
+      LS.set('tt_demo_db', db);
+    }
+  };
+  let last = '';
+  const env = {
+    store,
+    now() { let n = new Date().toISOString(); if (n <= last) n = new Date(Date.parse(last) + 1).toISOString(); return (last = n); },
+    uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)),
+    hash(s) { let a = 0x811c9dc5, b = 0x01000193; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, b) >>> 0; b = (b + a + i) >>> 0; } return a.toString(16) + b.toString(16) + s.length.toString(16); },
+    cache: { get: k => mem[k], put: (k, v) => { mem[k] = v; }, remove: k => { delete mem[k]; } }
+  };
+  demoCore = makeCore(env);
+  if (!store.all('members').length) {
+    const m = { id: 'abrar', name: 'Abrar', username: 'abrar', location: 'Hyderabad', role: 'admin', active: 'yes', mustChange: 'no', createdAt: env.now(), updatedAt: env.now(), deleted: '' };
+    demoCore.setPw(m, 'admin123'); store.putMany('members', [m]);
+  }
+}
+async function api(action, payload = {}) {
+  const body = Object.assign({ action, token: S.token }, payload);
+  let data;
+  if (DEMO) {
+    if (!demoCore) demoEnv();
+    data = JSON.parse(JSON.stringify(demoCore.handle(JSON.parse(JSON.stringify(body)))));
+  } else {
+    let res;
+    try {
+      res = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    } catch (e) { throw new Error('No connection to the server. Check your internet and try again.'); }
+    try { data = await res.json(); } catch (e) { throw new Error('Server did not respond properly. Check the Apps Script deployment.'); }
+  }
+  if (!data.ok) {
+    if (data.error === 'AUTH' && action !== 'login') { logout(true); throw new Error('Your login expired — please sign in again.'); }
+    const e = new Error(data.error || 'Request failed'); e.data = data; throw e;
+  }
+  return data;
+}
+async function sync(full) {
+  if (!S.token || S.syncing) return;
+  S.syncing = true; paintSync();
+  try {
+    const r = await api('bootstrap', { since: full ? '' : S.serverTime });
+    mergeData(r); persistCache(); S.lastSyncOk = new Date();
+    const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.querySelector('main').contains(document.activeElement);
+    const changed = r.full || TBL.some(t => (r[t] || []).length);
+    if (changed && !typing && !document.querySelector('.ov')) render();
+  } catch (e) { S.lastSyncOk = false; if (!/expired/.test(e.message)) console.warn(e); }
+  finally { S.syncing = false; paintSync(); }
+}
+async function saveRow(table, row) {
+  const base = row.id && D[table].get(row.id) ? D[table].get(row.id).updatedAt : '';
+  try {
+    const r = await api('save', { table, row: Object.assign({}, row, { _base: base }) });
+    D[table].set(r.row.id, r.row); persistCache(); return r.row;
+  } catch (e) {
+    if (e.data && e.data.conflict && e.data.current) { D[table].set(e.data.current.id, e.data.current); persistCache(); render(); }
+    throw e;
+  }
+}
+async function removeRow(table, id) {
+  const r = await api('remove', { table, id });
+  D[table].delete(id); persistCache(); return r;
+}
+
+/* ---------------- shell ---------------- */
+function paintSync() {
+  const s = document.getElementById('sync'); if (!s) return;
+  s.textContent = S.syncing ? 'syncing…' : S.lastSyncOk === false ? '⚠ offline' : S.lastSyncOk ? 'synced ' + S.lastSyncOk.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+}
+function logout(silent) {
+  if (S.token && !silent) api('logout').catch(() => { });
+  if (S.me) LS.del('tt_cache_' + S.me.id);
+  S.token = ''; LS.del('tt_token'); LS.del('tt_uid'); S.me = null; S.serverTime = ''; S.view = 'home'; S.dailyMember = ''; TBL.forEach(t => D[t].clear());
+  render();
+}
+const NAV = [
+  ['home', 'Home'], ['plan', 'Plan'], ['weekly', 'Weekly meeting'], ['daily', 'Daily sheet'], ['holidays', 'Holidays'],
+  ['reports', 'Reports', 1], ['perf', 'Performance', 1], ['admin', 'Team & projects', 1]
+];
+function render() {
+  const root = document.getElementById('app');
+  root.innerHTML = '';
+  if (DEMO) root.append(h('div', { class: 'demo' }, h('b', {}, 'Demo mode'), ' — data is saved only in this browser. Put your Apps Script URL in CONFIG.API_URL to share with the team. Demo login: ', h('b', {}, 'abrar / admin123')));
+  if (S.token && !S.me) return root.append(h('div', { class: 'login' }, h('div', { class: 'card' }, 'Loading…')));
+  if (!S.token || !S.me) return root.append(loginView());
+  if (NAV.find(n => n[0] === S.view && n[2]) && !isAdmin()) S.view = 'home';
+  const ps = myProjects();
+  if (!ps.find(p => p.id === S.project)) S.project = ps[0] ? ps[0].id : '';
+  const top = h('div', { class: 'top' },
+    h('div', { class: 'top-in' },
+      h('div', { class: 'brand' }, CONFIG.TITLE, h('small', {}, CONFIG.SUBTITLE)),
+      h('div', { class: 'projchips' }, ps.map(p => h('button', {
+        class: 'pchip' + (p.id === S.project ? ' on' : ''), title: p.name,
+        onclick: () => { S.project = p.id; LS.set('tt_project', p.id); render(); }
+      }, h('i', { style: 'background:' + (p.color || '#888') }), p.code))),
+      h('div', { class: 'spacer' }),
+      h('div', { class: 'usermenu' },
+        h('span', { id: 'sync', class: 'sync' }),
+        h('button', { class: 'btn sm ghost', title: 'Refresh', onclick: () => sync(false) }, '⟳'),
+        themeButton(),
+        h('span', {}, '👤 ', h('b', {}, S.me.name), isAdmin() ? h('span', { class: 'small muted' }, ' (lead)') : ''),
+        h('button', { class: 'btn sm', onclick: () => changePasswordModal(false) }, 'Password'),
+        h('button', { class: 'btn sm', onclick: () => logout() }, 'Sign out'))),
+    h('div', { class: 'nav' }, NAV.filter(n => !n[2] || isAdmin()).map(([k, l, lead]) =>
+      h('button', { class: S.view === k ? 'on' : '', onclick: () => { S.view = k; render(); window.scrollTo(0, 0); } }, l, lead ? h('span', { class: 'lead' }, 'LEAD') : ''))));
+  const main = h('main', {});
+  root.append(top, main);
+  paintSync();
+  if (!ps.length && S.view !== 'admin') {
+    if (!S.serverTime) { main.append(h('div', { class: 'empty' }, 'Loading your projects…')); return; }
+    main.append(h('div', { class: 'empty' }, isAdmin()
+      ? ['No projects yet. Go to ', h('a', { href: '#', onclick: e => { e.preventDefault(); S.view = 'admin'; S.adminTab = 'projects'; render(); } }, 'Team & projects'), ' to add one, or import your 2026 data under Team & projects → Data.']
+      : 'You have not been added to a project yet. Ask your team lead.'));
+    return;
+  }
+  const V = { home: homeView, plan: planView, weekly: weeklyView, daily: dailyView, holidays: holidaysView, reports: reportsView, perf: perfView, admin: adminView };
+  main.append((V[S.view] || homeView)());
+  autosizeAll(main);
+  if (S.me.mustChange === 'yes' && !document.querySelector('.ov')) changePasswordModal(true);
+}
+
+/* ---------------- login & password ---------------- */
+function loginView() {
+  const u = h('input', { type: 'text', autocomplete: 'username', placeholder: 'username', value: LS.get('tt_user', '') });
+  const p = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'password' });
+  const msg = h('div', { class: 'small err', style: 'min-height:18px;margin-top:6px' });
+  const go = async e => {
+    e && e.preventDefault(); msg.textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
+    try {
+      const r = await api('login', { username: u.value.trim(), password: p.value });
+      S.token = r.token; S.me = r.me; LS.set('tt_token', r.token); LS.set('tt_user', u.value.trim()); LS.set('tt_uid', r.me.id);
+      loadCache(r.me.id); S.me = r.me; render(); await sync(true);
+    } catch (err) { msg.textContent = err.message; btn.disabled = false; btn.textContent = 'Sign in'; }
+  };
+  const btn = h('button', { class: 'btn pri', type: 'submit', style: 'width:100%;margin-top:6px' }, 'Sign in');
+  return h('div', { class: 'login' }, h('div', { class: 'row', style: 'justify-content:flex-end;margin-bottom:6px' }, themeButton()), h('form', { class: 'card', onsubmit: go },
+    h('h1', {}, CONFIG.TITLE), h('div', { class: 'sub mb' }, CONFIG.SUBTITLE),
+    h('label', { class: 'f' }, h('span', {}, 'Username'), u),
+    h('label', { class: 'f' }, h('span', {}, 'Password'), p), btn, msg,
+    h('div', { class: 'small muted', style: 'margin-top:10px' }, 'Forgot your password? Ask the team lead to reset it.')));
+}
+function changePasswordModal(forced) {
+  const o = h('input', { type: 'password', autocomplete: 'current-password' });
+  const n1 = h('input', { type: 'password', autocomplete: 'new-password' });
+  const n2 = h('input', { type: 'password', autocomplete: 'new-password' });
+  modal(forced ? 'Set your own password' : 'Change password', [
+    forced ? h('p', { class: 'sub' }, 'You are using a password given by the team lead. Please choose your own before continuing.') : '',
+    h('label', { class: 'f' }, h('span', {}, forced ? 'Password you were given' : 'Current password'), o),
+    h('label', { class: 'f' }, h('span', {}, 'New password (min 6 characters)'), n1),
+    h('label', { class: 'f' }, h('span', {}, 'Repeat new password'), n2)
+  ], async () => {
+    if (n1.value !== n2.value) throw new Error('New passwords do not match');
+    const r = await api('changePassword', { oldPassword: o.value, newPassword: n1.value });
+    S.me = r.me; D.members.set(r.me.id, r.me); toast('Password changed');
+  }, { noCancel: forced, okText: 'Save password' });
+}
+
+/* ---------------- modal & form builder ---------------- */
+function modal(title, body, onOk, opt = {}) {
+  const err = h('div', { class: 'small err', style: 'min-height:16px' });
+  const ok = h('button', { class: 'btn pri' }, opt.okText || 'Save');
+  const close = () => ov.remove();
+  ok.onclick = async () => {
+    ok.disabled = true; err.textContent = '';
+    try { const keep = await onOk(); if (keep !== 'keep') { close(); render(); } }
+    catch (e) { err.textContent = e.message; }
+    finally { ok.disabled = false; }
+  };
+  const foot = h('div', { class: 'row between mt' },
+    h('div', {}, opt.left || ''),
+    h('div', { class: 'row' }, opt.noCancel ? '' : h('button', { class: 'btn', onclick: close }, 'Cancel'), onOk ? ok : ''));
+  const ov = h('div', { class: 'ov', onmousedown: e => { if (e.target === ov && !opt.noCancel && !onOk) close(); } },
+    h('div', { class: 'modal' + (opt.wide ? ' wide' : '') }, h('h2', {}, title), body, err, foot));
+  document.body.append(ov);
+  const f = ov.querySelector('input,textarea,select'); if (f) setTimeout(() => f.focus(), 30);
+  return { close, ov };
+}
+function ownerPicker(p, value, opts = {}) {
+  let sel = new Set(csv(value));
+  const box = h('div', { class: 'ochips' });
+  const list = [{ id: '*', name: 'Team' }].concat(projMembers(p).filter(m => m.active !== 'no' || sel.has(m.id)));
+  if (opts.extra) rows('members', m => m.active !== 'no' && !list.find(x => x.id === m.id)).forEach(m => list.push(m));
+  const paint = () => { box.innerHTML = ''; list.forEach(m => box.append(h('button', { type: 'button', class: 'ochip' + (sel.has(m.id) ? ' on' : ''), onclick: () => { sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id); paint(); opts.onchange && opts.onchange(); } }, m.name))); };
+  paint();
+  box.getValue = () => [...sel].join(',');
+  box.reset = () => { sel = new Set(); paint(); };
+  return box;
+}
+function form(fields, vals) {
+  const inputs = {};
+  const body = fields.map(f => {
+    let inp;
+    const v = vals[f.key] ?? f.default ?? '';
+    if (f.type === 'textarea') inp = h('textarea', { rows: f.rows || 3 }, v);
+    else if (f.type === 'select') inp = h('select', {}, f.options.map(o => Array.isArray(o) ? h('option', { value: o[0], selected: o[0] === v }, o[1]) : h('option', { value: o, selected: o === v }, o || '—')));
+    else if (f.type === 'owners') { inp = ownerPicker(f.project, v, { extra: true }); }
+    else if (f.type === 'checks') {
+      const set = new Set(csv(v));
+      inp = h('div', { class: 'ochips' }, f.options.map(o => h('label', { class: 'ochip' + (set.has(o[0]) ? ' on' : '') },
+        h('input', { type: 'checkbox', value: o[0], checked: set.has(o[0]), style: 'display:none', onchange: e => e.target.parentNode.classList.toggle('on', e.target.checked) }), o[1])));
+      inp.getValue = () => [...inp.querySelectorAll('input:checked')].map(x => x.value).join(',');
+    }
+    else inp = h('input', { type: f.type || 'text', value: v, placeholder: f.placeholder || '' });
+    inputs[f.key] = inp;
+    return h('label', { class: 'f' }, h('span', {}, f.label), inp, f.help ? h('div', { class: 'small muted' }, f.help) : '');
+  });
+  const get = () => { const o = {}; for (const [k, i] of Object.entries(inputs)) o[k] = i.getValue ? i.getValue() : i.value.trim(); return o; };
+  return { body, get, inputs };
+}
+const stc = s => 'st-' + String(s || 'none').replace(/[^A-Za-z]+/g, '-');
+function statusPill(s) { return h('span', { class: 'pill ' + stc(s) }, s || 'Not set'); }
+function statusSelect(list, value, onchange, disabled) {
+  const opts = list.includes(value) || !value ? list : [value].concat(list);
+  const s = h('select', { class: 'status pill ' + stc(value), disabled }, (value ? [] : [h('option', { value: '' }, 'Not set')]).concat(opts.map(o => h('option', { value: o, selected: o === value }, o))));
+  s.onchange = () => { s.className = 'status pill ' + stc(s.value); onchange(s.value); };
+  return s;
+}
+function owners(v) { return csv(v).map(id => h('span', { class: 'owner' }, mname(id))); }
+function detailBlock(text) {
+  if (!text) return '';
+  const d = h('div', { class: 'det' }, text);
+  const lines = text.split('\n').length;
+  if (lines <= 5 && text.length < 420) return d;
+  const b = h('button', { class: 'more', onclick: () => { d.classList.toggle('open'); b.textContent = d.classList.contains('open') ? 'Show less' : 'Show more'; } }, 'Show more');
+  return [d, b];
+}
+function savedMark() { return h('span', { class: 'saved' }); }
+async function autosave(mark, fn) {
+  mark.className = 'saved saving'; mark.textContent = 'saving…';
+  try { await fn(); mark.className = 'saved'; mark.textContent = 'saved ✓'; setTimeout(() => { if (mark.textContent === 'saved ✓') mark.textContent = ''; }, 2500); }
+  catch (e) { mark.className = 'saved err'; mark.textContent = 'not saved'; toast(e.message, true); }
+}
+function periodNav(label, onPrev, onNext, extra) {
+  return h('div', { class: 'pnav' }, h('button', { class: 'btn', onclick: onPrev }, '◀'), h('div', { class: 'lbl' }, label), h('button', { class: 'btn', onclick: onNext }, '▶'), extra || '');
+}
+
+/* ===================== HOME ===================== */
+function homeView() {
+  const p = proj(), me = S.me, t = today(), wk = mondayOf(t), m = monthOf(t);
+  const myWeek = rows('weeks', r => r.projectId === p.id && r.weekStart === wk && csv(r.ownerIds).includes(me.id));
+  const allWeek = rows('weeks', r => r.projectId === p.id && r.weekStart === wk);
+  const monthT = rows('months', r => r.projectId === p.id && r.month === m).sort(byTitle);
+  const q = quarterStartFor(p, m), qT = rows('quarters', r => r.projectId === p.id && r.quarter === q);
+  const qDone = qT.filter(r => r.status === 'Done').length;
+  // last 7 working days of my daily sheet
+  const recent = []; for (let d = addDays(t, -1), n = 0; recent.length < 7 && n < 60; d = addDays(d, -1), n++) if (!isOff(d)) recent.unshift(d);
+  const dmap = new Map(rows('daily', r => r.memberId === me.id).map(r => [r.date, r]));
+  const filled = d => { const r = dmap.get(d); return r && (r.dayType !== 'Working' || r.activities); };
+  const missing = recent.filter(d => !filled(d));
+  const card = (title, ...kids) => h('div', { class: 'card' }, h('h2', {}, title), ...kids);
+
+  const g = h('div', { class: 'grid g2' },
+    card('Your daily sheet',
+      h('div', { class: 'row' }, recent.map(d => h('span', { class: 'pill ' + stc(filled(d) ? 'Done' : 'Not done'), title: dLabel(d) }, dLabel(d).slice(0, 6)))),
+      h('p', { class: 'sub' }, missing.length ? `${missing.length} of the last 7 working days not filled.` : 'All caught up for the last 7 working days. 👍'),
+      h('button', { class: 'btn pri', onclick: () => { S.view = 'daily'; S.dailyMember = me.id; S.dailyMonth = monthOf(addDays(t, -1)); render(); } }, 'Fill yesterday (' + dLabel(addDays(t, -1)) + ')')),
+    card(`This week · ${weekRange(wk)}`,
+      myWeek.length ? h('div', { class: 'items' }, myWeek.map(r => h('div', { class: 'mini' }, h('span', {}, r.title.split('\n')[0]), statusPill(r.status))))
+        : h('p', { class: 'sub' }, allWeek.length ? 'No tasks with your name this week.' : 'This week has not been planned yet.'),
+      h('div', { class: 'row mt' }, h('span', { class: 'sub' }, `${allWeek.length} team tasks this week`), h('div', { class: 'spacer' }),
+        h('button', { class: 'btn', onclick: () => { S.view = 'weekly'; S.week = wk; render(); } }, 'Open weekly meeting →'))),
+    card(`${monthLabel(m, true)} targets`,
+      monthT.length ? h('div', {}, monthT.map(r => h('div', { class: 'mini' }, h('span', {}, r.title), statusPill(r.status)))) : h('p', { class: 'sub' }, 'No monthly targets set yet.'),
+      h('div', { class: 'row mt' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: () => { S.view = 'plan'; S.planTab = 'month'; S.month = m; render(); } }, 'Open month plan →'))),
+    card(`${quarterLabel(p, q)}`,
+      h('div', { class: 'kpis' }, h('div', { class: 'kpi' }, h('b', {}, qT.length), h('span', {}, 'quarter targets')), h('div', { class: 'kpi' }, h('b', {}, qDone), h('span', {}, 'done')),
+        h('div', { class: 'kpi' }, h('b', {}, qT.filter(r => r.status === 'In progress').length), h('span', {}, 'in progress'))),
+      h('div', { class: 'row mt' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: () => { S.view = 'plan'; S.planTab = 'quarter'; S.quarter = q; render(); } }, 'Open quarter plan →'))));
+  const out = h('div', {}, h('h1', {}, `Hello ${me.name.split(' ')[0]} 👋`), h('div', { class: 'sub mb' }, `${dLabel(t)} ${t.slice(0, 4)} · ${p.name}`), g);
+  if (isAdmin()) {
+    const team = projMembers(p).filter(x => x.active !== 'no');
+    const y = (() => { let d = addDays(t, -1), n = 0; while (isOff(d) && n++ < 30) d = addDays(d, -1); return d; })();
+    const all = new Map(rows('daily', r => r.date === y).map(r => [r.memberId, r]));
+    const lastWk = addDays(wk, -7);
+    const lw = rows('weeks', r => r.projectId === p.id && r.weekStart === lastWk);
+    const notUpd = lw.filter(r => ['Planned', 'Not updated', ''].includes(r.status || '')).length;
+    out.append(h('div', { class: 'card mt' }, h('h2', {}, 'Team at a glance'),
+      h('div', { class: 'grid g2' },
+        h('div', {}, h('h3', {}, `Daily sheets for ${dLabel(y)}`),
+          team.map(x => { const r = all.get(x.id); const ok = r && (r.dayType !== 'Working' || r.activities); return h('div', { class: 'mini' }, h('span', {}, x.name, h('span', { class: 'small muted' }, ' · ' + (x.location || ''))), ok ? statusPill(r.dayType === 'Working' ? 'Done' : r.dayType) : h('span', { class: 'pill ' + stc('Not done') }, 'not filled')); })),
+        h('div', {}, h('h3', {}, `Last week (${weekRange(lastWk)})`),
+          h('div', { class: 'kpis' }, h('div', { class: 'kpi' }, h('b', {}, lw.length), h('span', {}, 'tasks')), h('div', { class: 'kpi' }, h('b', {}, lw.filter(r => r.status === 'Done').length), h('span', {}, 'done')),
+            h('div', { class: 'kpi' }, h('b', {}, notUpd), h('span', {}, 'not reviewed'))),
+          h('p', { class: 'sub' }, notUpd ? 'Some tasks from last week still need a status — review them in the weekly meeting.' : 'Last week is fully reviewed.')))));
+  }
+  return out;
+}
+
+/* ===================== PLAN (year / quarter / month) ===================== */
+function planView() {
+  const p = proj();
+  if (!S.quarter) S.quarter = quarterStartFor(p, S.month);
+  if (!S.year) S.year = planYearOf(p, S.month);
+  const tabs = h('div', { class: 'seg' }, [['year', 'Year'], ['quarter', 'Quarter'], ['month', 'Month']].map(([k, l]) => h('button', { class: S.planTab === k ? 'on' : '', onclick: () => { S.planTab = k; render(); } }, l)));
+  const body = S.planTab === 'year' ? yearPlan(p) : S.planTab === 'quarter' ? quarterPlan(p) : monthPlan(p);
+  return h('div', {}, h('div', { class: 'row between mb' }, h('div', {}, h('h1', {}, 'Plan · ' + p.code), h('div', { class: 'sub' }, isAdmin() ? 'Year plan → quarter targets → monthly targets. Owners can update status and remarks.' : 'You can update the status and remarks of items you own.')), tabs), body);
+}
+function canStatus(r) { return isAdmin() || csv(r.ownerIds).includes(S.me.id) || csv(r.ownerIds).includes('*'); }
+function planItem(table, r, p, extraMeta) {
+  const mark = savedMark();
+  const rem = h('textarea', { rows: 1, placeholder: 'Remarks / progress…', disabled: !canStatus(r) }, r.remarks || '');
+  rem.onchange = () => autosave(mark, () => saveRow(table, { id: r.id, remarks: rem.value }));
+  return h('div', { class: 'item' },
+    h('div', { class: 'row between', style: 'align-items:flex-start' },
+      h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 't' }, r.title),
+        h('div', { class: 'meta' }, csv(r.ownerIds).length ? owners(r.ownerIds) : '', r.targetDate ? '🎯 ' + dShort(r.targetDate) + ' ' + r.targetDate.slice(0, 4) : '', extraMeta || '')),
+      h('div', { class: 'row' }, mark, statusSelect(PLAN_STATUS, r.status, v => autosave(mark, () => saveRow(table, { id: r.id, status: v })), !canStatus(r)),
+        isAdmin() ? h('div', { class: 'acts' },
+          h('button', { class: 'btn sm', title: 'Edit', onclick: () => planForm(table, p, r) }, '✎'),
+          h('button', { class: 'btn sm danger', title: 'Delete', onclick: () => confirmDelete(table, r) }, '🗑')) : '')),
+    detailBlock(r.details || r.description),
+    h('div', { style: 'margin-top:6px' }, rem));
+}
+function confirmDelete(table, r, after) {
+  modal('Delete?', [h('p', {}, 'Delete “', h('b', {}, (r.title || r.name || '').split('\n')[0]), '”? This cannot be undone from the app (the row stays in the Google Sheet, marked deleted).')],
+    async () => { await removeRow(table, r.id); toast('Deleted'); after && after(); }, { okText: 'Delete' });
+}
+function planForm(table, p, r, preset) {
+  r = r || {};
+  const yearGoals = rows('goals', g => g.projectId === p.id).sort((a, b) => (b.year + a.title).localeCompare(a.year + b.title));
+  const qList = rows('quarters', q => q.projectId === p.id).sort((a, b) => b.quarter.localeCompare(a.quarter));
+  const F = [{ key: 'title', label: 'Title' }];
+  if (table === 'goals') F.push({ key: 'description', label: 'Description / scope', type: 'textarea', rows: 5 }, { key: 'year', label: 'Plan year (first calendar year of the plan)', default: S.year }, { key: 'targetDate', label: 'Target date', type: 'date' });
+  else F.push({ key: 'details', label: 'Details / sub-tasks', type: 'textarea', rows: 4 });
+  if (table === 'quarters') F.push({ key: 'goalId', label: 'Part of year goal', type: 'select', options: [['', '—']].concat(yearGoals.map(g => [g.id, g.year + ' · ' + g.title])) });
+  if (table === 'months') F.push({ key: 'quarterId', label: 'From quarter target', type: 'select', options: [['', '—']].concat(qList.filter(q => q.quarter === quarterStartFor(p, r.month || S.month)).map(q => [q.id, q.title.slice(0, 90)])) });
+  F.push({ key: 'ownerIds', label: 'Owners', type: 'owners', project: p, default: '*' },
+    { key: 'status', label: 'Status', type: 'select', options: [''].concat(PLAN_STATUS) },
+    { key: 'remarks', label: 'Remarks', type: 'textarea', rows: 2 });
+  const fm = form(F, Object.assign({}, preset || {}, r));
+  const label = { goals: 'year goal', quarters: 'quarter target', months: 'monthly target' }[table];
+  modal((r.id ? 'Edit ' : 'Add ') + label, fm.body, async () => {
+    const v = fm.get();
+    const row = Object.assign({ id: r.id, projectId: p.id }, v);
+    if (table === 'quarters') row.quarter = r.quarter || S.quarter;
+    if (table === 'months') row.month = r.month || S.month;
+    if (table === 'goals' && !/^\d{4}$/.test(row.year)) throw new Error('Plan year must be like 2026');
+    await saveRow(table, row); toast('Saved');
+  });
+}
+function yearPlan(p) {
+  const y = S.year;
+  const goals = rows('goals', g => g.projectId === p.id && g.year === y).sort(byTitle);
+  const qs = quartersOfYear(p, y);
+  return h('div', {},
+    h('div', { class: 'row between mb' }, periodNav(planYearLabel(p, y), () => { S.year = String(+y - 1); render(); }, () => { S.year = String(+y + 1); render(); }),
+      isAdmin() ? h('button', { class: 'btn pri', onclick: () => planForm('goals', p, null, { year: y }) }, '＋ Year goal') : ''),
+    h('h2', {}, 'Year goals'),
+    goals.length ? h('div', { class: 'items' }, goals.map(g => planItem('goals', g, p))) : h('div', { class: 'empty' }, 'No year goals for this plan year.'),
+    h('h2', { class: 'mt2' }, 'Quarters in this year'),
+    h('div', { class: 'qgrid' }, qs.map(q => {
+      const list = rows('quarters', r => r.projectId === p.id && r.quarter === q).sort(byTitle);
+      const done = list.filter(r => r.status === 'Done').length;
+      return h('div', { class: 'qcard', onclick: () => { S.planTab = 'quarter'; S.quarter = q; render(); } },
+        h('div', { class: 'row between' }, h('b', {}, quarterLabel(p, q)), h('span', { class: 'small muted' }, `${done}/${list.length} done`)),
+        h('div', { class: 'bar', style: 'margin:6px 0' }, h('i', { style: `width:${list.length ? done / list.length * 100 : 0}%` })),
+        list.slice(0, 6).map(r => h('div', { class: 'mini' }, h('span', {}, r.title.slice(0, 70)), statusPill(r.status))),
+        list.length > 6 ? h('div', { class: 'small muted' }, `+ ${list.length - 6} more`) : '');
+    })));
+}
+function quarterPlan(p) {
+  const q = S.quarter = quarterStartFor(p, S.quarter);
+  const list = rows('quarters', r => r.projectId === p.id && r.quarter === q).sort(byTitle);
+  const goals = new Map(rows('goals', g => g.projectId === p.id).map(g => [g.id, g]));
+  const months = [0, 1, 2].map(k => addMonths(q, k));
+  return h('div', {},
+    h('div', { class: 'row between mb' }, periodNav(quarterLabel(p, q), () => { S.quarter = addMonths(q, -3); render(); }, () => { S.quarter = addMonths(q, 3); render(); }),
+      isAdmin() ? h('button', { class: 'btn pri', onclick: () => planForm('quarters', p) }, '＋ Quarter target') : ''),
+    h('div', { class: 'sub mb' }, 'Decided in the planning discussion before each quarter.'),
+    list.length ? h('div', { class: 'items' }, list.map(r => planItem('quarters', r, p, r.goalId && goals.get(r.goalId) ? '↳ ' + goals.get(r.goalId).title : ''))) : h('div', { class: 'empty' }, 'No quarter targets yet.'),
+    h('h2', { class: 'mt2' }, 'Monthly targets in this quarter'),
+    h('div', { class: 'qgrid' }, months.map(m => {
+      const ml = rows('months', r => r.projectId === p.id && r.month === m).sort(byTitle);
+      return h('div', { class: 'qcard', onclick: () => { S.planTab = 'month'; S.month = m; render(); } },
+        h('div', { class: 'row between' }, h('b', {}, monthLabel(m, true)), h('span', { class: 'small muted' }, `${ml.filter(r => r.status === 'Done').length}/${ml.length} done`)),
+        ml.length ? ml.map(r => h('div', { class: 'mini' }, h('span', {}, r.title.slice(0, 70)), statusPill(r.status))) : h('div', { class: 'small muted' }, 'Not planned yet'));
+    })));
+}
+function monthPlan(p) {
+  const m = S.month;
+  const list = rows('months', r => r.projectId === p.id && r.month === m).sort(byTitle);
+  const q = quarterStartFor(p, m);
+  const qmap = new Map(rows('quarters', r => r.projectId === p.id).map(r => [r.id, r]));
+  const weeks = [...new Set(rows('weeks', r => r.projectId === p.id && weekMonth(r.weekStart) === m).map(r => r.weekStart))].sort();
+  return h('div', {},
+    h('div', { class: 'row between mb' }, periodNav(monthLabel(m, true) + ' · ' + quarterLabel(p, q, true), () => { S.month = addMonths(m, -1); render(); }, () => { S.month = addMonths(m, 1); render(); }),
+      isAdmin() ? h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => copyFromQuarter(p, m) }, '⇣ Pick from quarter targets'), h('button', { class: 'btn pri', onclick: () => planForm('months', p) }, '＋ Monthly target')) : ''),
+    list.length ? h('div', { class: 'items' }, list.map(r => planItem('months', r, p, r.quarterId && qmap.get(r.quarterId) ? '↳ ' + qmap.get(r.quarterId).title.slice(0, 80) : ''))) : h('div', { class: 'empty' }, 'No monthly targets yet.' + (isAdmin() ? ' Use “Pick from quarter targets” to curate them from the quarter plan.' : '')),
+    h('h2', { class: 'mt2' }, 'Weekly work this month'),
+    weeks.length ? h('div', { class: 'grid g2' }, weeks.map(w => {
+      const ts = rows('weeks', r => r.projectId === p.id && r.weekStart === w);
+      return h('div', { class: 'card' }, h('div', { class: 'row between' }, h('h3', {}, weekRange(w)), h('button', { class: 'btn sm', onclick: () => { S.view = 'weekly'; S.week = w; render(); } }, 'Open')),
+        ts.map(r => h('div', { class: 'mini' }, h('span', {}, r.title.split('\n')[0].slice(0, 80), ' ', owners(r.ownerIds)), statusPill(r.status))));
+    })) : h('div', { class: 'empty' }, 'No weekly tasks recorded in this month.'));
+}
+function copyFromQuarter(p, m) {
+  const q = quarterStartFor(p, m);
+  const used = new Set(rows('months', r => r.projectId === p.id && r.month === m).map(r => r.quarterId));
+  const qs = rows('quarters', r => r.projectId === p.id && r.quarter === q && r.status !== 'Done' && r.status !== 'Dropped').sort(byTitle);
+  if (!qs.length) return toast('No open quarter targets in ' + quarterLabel(p, q));
+  const boxes = qs.map(r => h('label', { class: 'mini', style: 'cursor:pointer' }, h('span', {}, h('input', { type: 'checkbox', value: r.id, checked: !used.has(r.id), disabled: used.has(r.id) }), ' ', r.title, used.has(r.id) ? h('span', { class: 'small muted' }, ' (already added)') : ''), owners(r.ownerIds)));
+  modal(`Pick monthly targets for ${monthLabel(m, true)}`, [h('p', { class: 'sub' }, `Open targets from ${quarterLabel(p, q)}. Each ticked one becomes a monthly target (you can edit wording after).`), h('div', {}, boxes)], async () => {
+    const ids = boxes.map(b => b.querySelector('input')).filter(i => i.checked && !i.disabled).map(i => i.value);
+    for (const id of ids) { const r = D.quarters.get(id); await saveRow('months', { projectId: p.id, month: m, title: r.title, details: r.details, quarterId: r.id, ownerIds: r.ownerIds, status: 'Not started' }); }
+    toast(`${ids.length} monthly target(s) added`);
+  }, { okText: 'Add selected', wide: true });
+}
+
+/* ===================== WEEKLY MEETING ===================== */
+function weeklyView() {
+  const p = proj(), w = S.week = mondayOf(S.week), lw = addDays(w, -7);
+  const mine = r => csv(r.ownerIds).includes(S.me.id);
+  const filt = r => !S.onlyMine || mine(r) || csv(r.ownerIds).includes('*');
+  const last = rows('weeks', r => r.projectId === p.id && r.weekStart === lw).sort(byTitle);
+  const cur = rows('weeks', r => r.projectId === p.id && r.weekStart === w).sort(byTitle);
+  const cnt = s => last.filter(r => r.status === s).length;
+  const openLast = last.filter(r => ['Partial', 'Not done', 'Deferred', 'In progress', 'Planned'].includes(r.status));
+  const head = h('div', { class: 'row between mb' },
+    h('div', {}, h('h1', {}, 'Weekly meeting · ' + p.code), h('div', { class: 'sub' }, 'First review last week’s commitments, then plan this week.')),
+    h('div', { class: 'row' },
+      periodNav('Week of ' + dLabel(w), () => { S.week = addDays(w, -7); render(); }, () => { S.week = addDays(w, 7); render(); },
+        w !== mondayOf(today()) ? h('button', { class: 'btn sm', onclick: () => { S.week = mondayOf(today()); render(); } }, 'This week') : ''),
+      h('label', { class: 'row small', style: 'gap:4px' }, h('input', { type: 'checkbox', checked: S.onlyMine, onchange: e => { S.onlyMine = e.target.checked; render(); } }), 'Only mine')));
+  const review = h('div', { class: 'card' },
+    h('div', { class: 'row between' }, h('h2', {}, `1 · Review last week (${weekRange(lw)})`)),
+    h('div', { class: 'kpis mb' }, [['Done', cnt('Done')], ['Partial', cnt('Partial')], ['Not done', cnt('Not done')], ['Deferred', cnt('Deferred')], ['Not reviewed', last.filter(r => ['Planned', 'Not updated', ''].includes(r.status || '')).length]].map(([l, n]) => h('div', { class: 'kpi' }, h('b', {}, n), h('span', {}, l)))),
+    last.filter(filt).length ? last.filter(filt).map(r => taskCard(r, p, true)) : h('div', { class: 'empty' }, 'Nothing was planned for last week.'),
+    openLast.length ? h('button', { class: 'btn', onclick: () => carryForward(p, openLast, w) }, `↪ Carry ${openLast.length} unfinished task(s) to this week`) : '');
+  const plan = h('div', { class: 'card' },
+    h('h2', {}, `2 · Plan this week (${weekRange(w)})`),
+    weekHolidays(w),
+    cur.filter(filt).length ? cur.filter(filt).map(r => taskCard(r, p, false)) : h('div', { class: 'empty mb' }, 'No tasks yet — everyone adds what they commit to.'),
+    addTaskForm(p, w));
+  return h('div', {}, head, h('div', { class: 'wk' }, review, plan), meetingNotes(p, w));
+}
+function taskCard(r, p, reviewMode) {
+  const mark = savedMark();
+  const canDel = isAdmin() || r.createdBy === S.me.id;
+  const save = patch => autosave(mark, () => saveRow('weeks', Object.assign({ id: r.id }, patch)).then(x => { r = x; }));
+  const upd = h('textarea', { rows: 1, placeholder: reviewMode ? 'What got done? (status for discussion)' : 'Progress update…' }, r.update || '');
+  upd.onchange = () => save({ update: upd.value });
+  const ch = h('textarea', { rows: 1, placeholder: 'Challenges' }, r.challenges || '');
+  ch.onchange = () => save({ challenges: ch.value });
+  const rem = h('textarea', { rows: 1, placeholder: 'Remarks / decisions' }, r.remarks || '');
+  rem.onchange = () => save({ remarks: rem.value });
+  const mt = r.monthId && D.months.get(r.monthId);
+  return h('div', { class: 'task' + (csv(r.ownerIds).includes(S.me.id) ? ' mine' : '') },
+    h('div', { class: 'head' }, h('div', { class: 't' }, r.title),
+      mark, statusSelect(WEEK_STATUS, r.status, v => save({ status: v })),
+      h('button', { class: 'btn sm ghost', title: 'Edit task', onclick: () => editTask(r, p) }, '✎'),
+      canDel ? h('button', { class: 'btn sm ghost danger', title: 'Delete', onclick: () => confirmDelete('weeks', r) }, '🗑') : ''),
+    h('div', { class: 'meta small muted', style: 'margin-top:3px' }, owners(r.ownerIds), r.expected ? ' · Expected: ' + r.expected : '', mt ? h('span', {}, ' · ↳ ', mt.title.slice(0, 60)) : ''),
+    upd, h('div', { class: 'row', style: 'gap:6px;margin-top:4px' }, revealer(ch, '＋ challenge'), revealer(rem, '＋ remark / decision')), ch, rem);
+}
+function revealer(ta, label) {         // keep cards slim: optional fields stay hidden until used
+  if (ta.value) return '';
+  ta.classList.add('hidden');
+  const b = h('button', { class: 'linkbtn', onclick: () => { ta.classList.remove('hidden'); b.remove(); autosize(ta); ta.focus(); } }, label);
+  return b;
+}
+function monthTargetOptions(p, w) {
+  const ms = new Set([monthOf(w), monthOf(addDays(w, 4))]);
+  return [['', '— not linked —']].concat(rows('months', r => r.projectId === p.id && ms.has(r.month)).sort(byTitle).map(r => [r.id, r.title.slice(0, 80)]));
+}
+function addTaskForm(p, w) {
+  const t = h('textarea', { rows: 2, placeholder: 'Task / activity planned' });
+  const own = ownerPicker(p, isAdmin() ? '' : S.me.id, { extra: true });
+  const ex = h('input', { type: 'text', placeholder: 'Expected outcome (optional)' });
+  const link = h('select', {}, monthTargetOptions(p, w).map(o => h('option', { value: o[0] }, o[1])));
+  const add = h('button', { class: 'btn pri' }, '＋ Add task');
+  add.onclick = async () => {
+    if (!t.value.trim()) return toast('Write the task first', true);
+    if (!own.getValue()) return toast('Pick who owns it (or Team)', true);
+    add.disabled = true;
+    try {
+      await saveRow('weeks', { projectId: p.id, weekStart: w, title: t.value.trim(), ownerIds: own.getValue(), expected: ex.value.trim(), monthId: link.value, status: 'Planned' });
+      toast('Task added'); render();
+    } catch (e) { toast(e.message, true); } finally { add.disabled = false; }
+  };
+  return h('div', { class: 'task', style: 'background:var(--soft)' }, h('h3', {}, 'Add a commitment'), t,
+    h('div', { class: 'small muted', style: 'margin:6px 0 3px' }, 'Owner(s)'), own,
+    h('div', { class: 'grid2' }, ex, link), h('div', { class: 'row mt' }, h('div', { class: 'spacer' }), add));
+}
+function editTask(r, p) {
+  const fm = form([{ key: 'title', label: 'Task / activity', type: 'textarea', rows: 3 }, { key: 'ownerIds', label: 'Owners', type: 'owners', project: p },
+    { key: 'expected', label: 'Expected outcome' }, { key: 'monthId', label: 'Linked monthly target', type: 'select', options: monthTargetOptions(p, r.weekStart) },
+    { key: 'weekStart', label: 'Week (Monday)', type: 'date' }], r);
+  modal('Edit task', fm.body, async () => {
+    const v = fm.get(); v.weekStart = mondayOf(v.weekStart || r.weekStart);
+    if (!v.title) throw new Error('Task is required');
+    await saveRow('weeks', Object.assign({ id: r.id }, v)); toast('Saved');
+  });
+}
+async function carryForward(p, list, w) {
+  const existing = new Set(rows('weeks', r => r.projectId === p.id && r.weekStart === w).map(r => r.title.trim().toLowerCase()));
+  const todo = list.filter(r => !existing.has(r.title.trim().toLowerCase()));
+  if (!todo.length) return toast('Those tasks are already in this week');
+  try {
+    for (const r of todo) await saveRow('weeks', { projectId: p.id, weekStart: w, title: r.title, ownerIds: r.ownerIds, expected: r.expected, monthId: r.monthId, status: 'Planned', remarks: `Carried from week of ${dShort(r.weekStart)}` });
+    toast(`${todo.length} task(s) carried forward`); render();
+  } catch (e) { toast(e.message, true); }
+}
+function meetingNotes(p, w) {
+  const id = p.id + '_' + w, n = D.weekNotes.get(id) || {};
+  const mark = savedMark();
+  const att = h('input', { type: 'text', placeholder: 'Who attended (e.g. Hyd team + Blr on call)', value: n.attendees || '' });
+  const notes = h('textarea', { rows: 3, placeholder: 'Discussion points, decisions, action items for the lead…' }, n.notes || '');
+  const save = () => autosave(mark, () => saveRow('weekNotes', { id, projectId: p.id, weekStart: w, attendees: att.value, notes: notes.value }));
+  att.onchange = save; notes.onchange = save;
+  return h('div', { class: 'card mt' }, h('div', { class: 'row between' }, h('h2', {}, '3 · Meeting notes & decisions'), mark), att, h('div', { style: 'height:6px' }), notes);
+}
+
+/* ===================== DAILY SHEET ===================== */
+function dailyView() {
+  const p = proj();
+  if (!S.dailyMember || (!isAdmin() && S.dailyMember !== S.me.id)) S.dailyMember = S.me.id;
+  const mid = S.dailyMember, mine = mid === S.me.id, m = S.dailyMonth, t = today();
+  const who = member(mid) || S.me;
+  const map = new Map(rows('daily', r => r.memberId === mid && monthOf(r.date) === m).map(r => [r.date, r]));
+  const days = daysIn(m + '-01', lastDay(m));
+  let logged = 0, wd = 0, leave = 0;
+  days.forEach(d => { if (d >= t) return; const r = map.get(d); const type = r ? r.dayType : dayDefault(d); if (type === 'Leave') leave++; if (['Working', 'Half day', 'On duty / Tour'].includes(type)) { wd++; if (r && r.activities) logged++; } });
+  const memberSel = isAdmin() ? h('select', { style: 'width:auto', onchange: e => { S.dailyMember = e.target.value; render(); } },
+    rows('members', x => x.active !== 'no' || rows('daily', r => r.memberId === x.id).length).sort((a, b) => a.name.localeCompare(b.name)).map(x => h('option', { value: x.id, selected: x.id === mid }, x.name + (x.id === S.me.id ? ' (me)' : '')))) : '';
+  const tb = h('tbody', {});
+  days.forEach(d => {
+    const r = map.get(d) || {};
+    const def = dayDefault(d), hols = holidaysOn(d);
+    const mark = savedMark();
+    const type = h('select', { disabled: !mine }, DAY_TYPES.map(x => h('option', { value: x, selected: x === (r.dayType || def) }, x)));
+    const act = h('textarea', { rows: 1, disabled: !mine, placeholder: mine ? 'What did you do?' : '' }, r.activities || '');
+    const rem = h('textarea', { rows: 1, disabled: !mine, placeholder: mine ? 'Remarks / notes for yourself' : '' }, r.remarks || '');
+    const save = () => autosave(mark, () => saveRow('daily', { memberId: mid, date: d, projectId: r.projectId || p.id, dayType: type.value, activities: act.value, remarks: rem.value }).then(x => Object.assign(r, x)));
+    type.onchange = save; act.onchange = save; rem.onchange = save;
+    const cls = [isOff(d) ? 'we' : '', d === t ? 'today' : '', d === addDays(t, -1) ? 'yday' : ''].join(' ');
+    tb.append(h('tr', { class: cls, id: 'd-' + d }, h('td', { class: 'date' }, dLabel(d), hols.map(x => h('div', { class: 'holtag ' + (x.type === 'Restricted' ? 'rh' : '') }, (x.type === 'Restricted' ? 'RH · ' : '🎉 ') + x.name)), h('div', {}, mark)), h('td', { class: 'dt' }, type), h('td', {}, act), h('td', {}, rem)));
+  });
+  const out = h('div', {},
+    h('div', { class: 'row between mb' },
+      h('div', {}, h('h1', {}, mine ? 'My daily sheet' : `${who.name}’s daily sheet`), h('div', { class: 'sub' }, mine ? 'Fill in what you did after the day (e.g. today, fill yesterday). Saves automatically.' : 'Read-only — daily sheets are filled by each person.')),
+      h('div', { class: 'row' }, memberSel, periodNav(monthLabel(m, true), () => { S.dailyMonth = addMonths(m, -1); render(); }, () => { S.dailyMonth = addMonths(m, 1); render(); }))),
+    h('div', { class: 'kpis mb' }, h('div', { class: 'kpi' }, h('b', {}, `${logged}/${wd}`), h('span', {}, 'working days logged')), h('div', { class: 'kpi' }, h('b', {}, leave), h('span', {}, 'leave days'))),
+    h('table', { class: 't dailytbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Day'), h('th', {}, 'Activities'), h('th', {}, 'Remarks'))), tb));
+  setTimeout(() => { const y = document.getElementById('d-' + addDays(t, -1)); if (y && monthOf(addDays(t, -1)) === m && mine) y.scrollIntoView({ block: 'center' }); }, 50);
+  return out;
+}
+
+/* ===================== REPORTS (lead only) ===================== */
+function weeksInRange(pid, a, b) { return rows('weeks', r => (!pid || r.projectId === pid) && weekIn(r.weekStart, a, b)); }
+const listHtml = items => items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : '<p><i>None recorded.</i></p>';
+const line1 = s => esc(String(s || '').split('\n')[0]);
+const multi = s => esc(s || '').replace(/\n/g, '<br>');
+function tableHtml(head, body) { return `<table><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`; }
+function statCounts(list) { const c = {}; list.forEach(r => { const s = r.status || 'Not set'; c[s] = (c[s] || 0) + 1; }); return c; }
+function countsLine(list) { const c = statCounts(list); return Object.entries(c).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ') || 'none'; }
+function achievements(ws) {
+  return ws.filter(r => ['Done', 'Partial', 'In progress'].includes(r.status)).sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+    .map(r => `<b>${line1(r.title)}</b>${r.update ? ' — ' + multi(r.update) : ''}${r.status !== 'Done' ? ` <i>(${esc(r.status.toLowerCase())})</i>` : ''}`);
+}
+function buildReport(type, p, period) {
+  const gen = `${dLabel(today())} ${today().slice(0, 4)}`;
+  let title, span, a, b, html = '';
+  const xl = [];   // sheets for Excel: [name, rows[][]]
+  if (type === 'monthly') {
+    const m = period; a = m + '-01'; b = lastDay(m); title = 'Monthly Progress Report'; span = monthLabel(m, true);
+    const mt = rows('months', r => r.projectId === p.id && r.month === m).sort(byTitle);
+    const ws = weeksInRange(p.id, a, b);
+    const next = rows('months', r => r.projectId === p.id && r.month === addMonths(m, 1)).sort(byTitle);
+    const notes = rows('weekNotes', r => r.projectId === p.id && weekIn(r.weekStart, a, b) && r.notes);
+    const ach = achievements(ws), pend = ws.filter(r => ['Not done', 'Deferred', 'Partial'].includes(r.status));
+    html += `<h2>1. Summary</h2><p>During ${esc(span)}, the ${esc(p.name)} team worked on <b>${mt.length}</b> monthly target(s) (${countsLine(mt)}) and committed to <b>${ws.length}</b> weekly task(s) across ${new Set(ws.map(r => r.weekStart)).size} weekly review(s) (${countsLine(ws)}).</p>`;
+    html += `<h2>2. Monthly targets and status</h2>` + (mt.length ? tableHtml(['#', 'Target', 'Status', 'Remarks'], mt.map((r, i) => [i + 1, multi(r.title) + (r.details ? `<br><small>${multi(r.details)}</small>` : ''), esc(r.status || 'Not set'), multi(r.remarks)])) : '<p><i>No monthly targets recorded.</i></p>');
+    html += `<h2>3. Key accomplishments</h2>` + listHtml(ach);
+    html += `<h2>4. Pending / carried forward</h2>` + listHtml(pend.map(r => `${line1(r.title)} — <i>${esc(r.status)}</i>${r.update ? ': ' + multi(r.update) : ''}`));
+    html += `<h2>5. Challenges</h2>` + listHtml(ws.filter(r => r.challenges).map(r => `${line1(r.title)}: ${multi(r.challenges)}`));
+    html += `<h2>6. Decisions and remarks</h2>` + listHtml(notes.map(n => `Week of ${dShort(n.weekStart)}: ${multi(n.notes)}`).concat(ws.filter(r => r.remarks && !/^Carried from/.test(r.remarks)).map(r => `${line1(r.title)}: ${multi(r.remarks)}`)));
+    html += `<h2>7. Plan for ${esc(monthLabel(addMonths(m, 1), true))}</h2>` + listHtml(next.map(r => multi(r.title)));
+    xl.push(['Monthly targets', [['Target', 'Details', 'Status', 'Remarks']].concat(mt.map(r => [r.title, r.details, r.status, r.remarks]))]);
+    xl.push(['Weekly work', [['Week of', 'Task', 'Status', 'Update', 'Challenges', 'Remarks']].concat(ws.sort((x, y) => x.weekStart.localeCompare(y.weekStart)).map(r => [r.weekStart, r.title, r.status, r.update, r.challenges, r.remarks]))]);
+  } else if (type === 'quarterly') {
+    const q = quarterStartFor(p, period); a = q + '-01'; b = lastDay(addMonths(q, 2)); title = 'Quarterly Progress Report'; span = quarterLabel(p, q);
+    const qt = rows('quarters', r => r.projectId === p.id && r.quarter === q).sort(byTitle);
+    const months = [0, 1, 2].map(k => addMonths(q, k));
+    const ws = weeksInRange(p.id, a, b);
+    const nq = rows('quarters', r => r.projectId === p.id && r.quarter === addMonths(q, 3)).sort(byTitle);
+    const allMt = rows('months', r => r.projectId === p.id && months.includes(r.month));
+    html += `<h2>1. Summary</h2><p>${esc(span)} had <b>${qt.length}</b> quarter target(s) (${countsLine(qt)}), <b>${allMt.length}</b> monthly target(s) (${countsLine(allMt)}) and <b>${ws.length}</b> weekly commitments (${countsLine(ws)}).</p>`;
+    html += `<h2>2. Quarter targets and status</h2>` + (qt.length ? tableHtml(['#', 'Target', 'Status', 'Remarks'], qt.map((r, i) => [i + 1, multi(r.title) + (r.details ? `<br><small>${multi(r.details)}</small>` : ''), esc(r.status || 'Not set'), multi(r.remarks)])) : '<p><i>No quarter targets recorded.</i></p>');
+    html += `<h2>3. Month-wise progress</h2>`;
+    months.forEach(m => {
+      const mt = allMt.filter(r => r.month === m).sort(byTitle);
+      const mw = ws.filter(r => weekMonth(r.weekStart) === m);
+      html += `<h3>${esc(monthLabel(m, true))}</h3>` + (mt.length ? tableHtml(['Target', 'Status', 'Remarks'], mt.map(r => [multi(r.title), esc(r.status || 'Not set'), multi(r.remarks)])) : '') + '<p><b>Accomplishments:</b></p>' + listHtml(achievements(mw));
+    });
+    html += `<h2>4. Challenges</h2>` + listHtml(ws.filter(r => r.challenges).map(r => `${line1(r.title)}: ${multi(r.challenges)}`));
+    html += `<h2>5. Plan for ${esc(quarterLabel(p, addMonths(q, 3)))}</h2>` + listHtml(nq.map(r => multi(r.title)));
+    xl.push(['Quarter targets', [['Target', 'Details', 'Status', 'Remarks']].concat(qt.map(r => [r.title, r.details, r.status, r.remarks]))]);
+    xl.push(['Monthly targets', [['Month', 'Target', 'Status', 'Remarks']].concat(allMt.sort((x, y) => x.month.localeCompare(y.month)).map(r => [r.month, r.title, r.status, r.remarks]))]);
+    xl.push(['Weekly work', [['Week of', 'Task', 'Status', 'Update', 'Challenges']].concat(ws.sort((x, y) => x.weekStart.localeCompare(y.weekStart)).map(r => [r.weekStart, r.title, r.status, r.update, r.challenges]))]);
+  } else {
+    const y = period; const qs = quartersOfYear(p, y); a = qs[0] + '-01'; b = lastDay(addMonths(qs[3], 2)); title = 'Annual Progress Report'; span = planYearLabel(p, y);
+    const goals = rows('goals', r => r.projectId === p.id && r.year === y).sort(byTitle);
+    const qt = rows('quarters', r => r.projectId === p.id && qs.includes(r.quarter));
+    const ws = weeksInRange(p.id, a, b);
+    const mt = rows('months', r => r.projectId === p.id && r.month >= qs[0] && r.month <= addMonths(qs[3], 2));
+    html += `<h2>1. Summary</h2><p>Plan year ${esc(span)}: <b>${goals.length}</b> year goal(s) (${countsLine(goals)}), <b>${qt.length}</b> quarter target(s) (${countsLine(qt)}), <b>${mt.length}</b> monthly target(s) and <b>${ws.length}</b> weekly commitments (${countsLine(ws)}).</p>`;
+    html += `<h2>2. Year goals</h2>` + (goals.length ? tableHtml(['#', 'Goal', 'Target date', 'Status', 'Remarks'], goals.map((r, i) => [i + 1, `<b>${esc(r.title)}</b>` + (r.description ? `<br><small>${multi(r.description)}</small>` : ''), esc(r.targetDate || ''), esc(r.status || 'Not set'), multi(r.remarks)])) : '<p><i>No year goals recorded.</i></p>');
+    html += `<h2>3. Quarter-wise progress</h2>`;
+    qs.forEach(q => {
+      const l = qt.filter(r => r.quarter === q).sort(byTitle);
+      html += `<h3>${esc(quarterLabel(p, q))}</h3>` + (l.length ? tableHtml(['Target', 'Status', 'Remarks'], l.map(r => [multi(r.title), esc(r.status || 'Not set'), multi(r.remarks)])) : '<p><i>No targets recorded.</i></p>');
+    });
+    html += `<h2>4. Month-wise weekly activity</h2>` + tableHtml(['Month', 'Weekly tasks', 'Done', 'Partial', 'Not done / deferred'],
+      daysIn(qs[0] + '-01', b).filter(d => d.endsWith('-01')).map(d => { const l = ws.filter(r => weekMonth(r.weekStart) === monthOf(d)); return [esc(monthLabel(monthOf(d))), l.length, l.filter(r => r.status === 'Done').length, l.filter(r => r.status === 'Partial').length, l.filter(r => ['Not done', 'Deferred'].includes(r.status)).length]; }));
+    xl.push(['Year goals', [['Goal', 'Description', 'Target date', 'Status', 'Remarks']].concat(goals.map(r => [r.title, r.description, r.targetDate, r.status, r.remarks]))]);
+    xl.push(['Quarter targets', [['Quarter', 'Target', 'Status', 'Remarks']].concat(qt.sort((x, z) => x.quarter.localeCompare(z.quarter)).map(r => [quarterLabel(p, r.quarter), r.title, r.status, r.remarks]))]);
+    xl.push(['Weekly work', [['Week of', 'Task', 'Status', 'Update', 'Challenges']].concat(ws.sort((x, z) => x.weekStart.localeCompare(z.weekStart)).map(r => [r.weekStart, r.title, r.status, r.update, r.challenges]))]);
+  }
+  const head = `<div class="hdr"><div><h1>${esc(title)}</h1><div>${esc(p.name)} (${esc(p.code)})</div></div><div style="text-align:right"><b>${esc(span)}</b><br><small>Prepared ${esc(gen)}</small></div></div>`;
+  return { title, span, html: head + html, xl, file: `${p.code}_${title.replace(/\s+/g, '_')}_${span.replace(/[^\w]+/g, '_').replace(/_+$/, '')}` };
+}
+function reportsView() {
+  const R = S.rep, ps = myProjects();
+  if (!R.project || !ps.find(p => p.id === R.project)) R.project = S.project;
+  const p = D.projects.get(R.project);
+  if (!R.quarter) R.quarter = quarterStartFor(p, monthOf(today()));
+  if (!R.year) R.year = planYearOf(p, monthOf(today()));
+  const period = R.type === 'monthly' ? R.month : R.type === 'quarterly' ? quarterStartFor(p, R.quarter) : R.year;
+  const rep = buildReport(R.type, p, period);
+  const nav = R.type === 'monthly' ? periodNav(monthLabel(R.month, true), () => { R.month = addMonths(R.month, -1); render(); }, () => { R.month = addMonths(R.month, 1); render(); })
+    : R.type === 'quarterly' ? periodNav(quarterLabel(p, period), () => { R.quarter = addMonths(period, -3); render(); }, () => { R.quarter = addMonths(period, 3); render(); })
+      : periodNav(planYearLabel(p, R.year).split('  ')[0], () => { R.year = String(+R.year - 1); render(); }, () => { R.year = String(+R.year + 1); render(); });
+  const doc = h('div', { class: 'doc', contenteditable: 'true', html: rep.html });
+  return h('div', {},
+    h('div', { class: 'row between mb' }, h('div', {}, h('h1', {}, 'Project reports'), h('div', { class: 'sub' }, 'Built from the plans and weekly meetings. You can edit the text below before downloading.')),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => downloadWord(doc.innerHTML, rep.file) }, '⬇ Word'), h('button', { class: 'btn', onclick: () => downloadExcel(rep.xl, rep.file) }, '⬇ Excel'), h('button', { class: 'btn pri', onclick: () => printDoc(doc.innerHTML) }, '🖨 PDF / Print'))),
+    h('div', { class: 'row mb' },
+      h('div', { class: 'seg' }, [['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']].map(([k, l]) => h('button', { class: R.type === k ? 'on' : '', onclick: () => { R.type = k; render(); } }, l))),
+      h('select', { style: 'width:auto', onchange: e => { R.project = e.target.value; R.quarter = ''; R.year = ''; render(); } }, ps.map(x => h('option', { value: x.id, selected: x.id === R.project }, x.code + ' · ' + x.name))), nav),
+    h('div', { class: 'docwrap' }, doc));
+}
+function wordHtml(inner, title) {
+  const css = `body{font-family:Calibri,Arial,sans-serif;font-size:11pt}h1{font-size:16pt;color:#1f3a8a;margin:0}h2{font-size:13pt;color:#1f3a8a;border-bottom:1px solid #c7d2fe}h3{font-size:11.5pt}
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #9aa4b2;padding:4px;vertical-align:top;font-size:10pt}th{background:#e8eefc}.hdr{border-bottom:2px solid #1f3a8a}`;
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${inner}</body></html>`;
+}
+function download(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function downloadWord(inner, file) { download(new Blob(['﻿' + wordHtml(inner, file)], { type: 'application/msword' }), file + '.doc'); }
+function printDoc(inner) {
+  let pa = document.getElementById('printarea');
+  if (!pa) { pa = h('div', { id: 'printarea' }); document.querySelector('main').append(pa); }
+  pa.innerHTML = `<div class="doc">${inner}</div>`;
+  document.body.classList.add('printing');
+  setTimeout(() => { window.print(); document.body.classList.remove('printing'); pa.innerHTML = ''; }, 50);
+}
+let xlsxLoading = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return xlsxLoading = xlsxLoading || new Promise((ok, bad) => {
+    const s = h('script', { src: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js' });
+    s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxLoading = null; bad(new Error('Could not load the Excel library')); };
+    document.head.append(s);
+  });
+}
+async function downloadExcel(sheets, file) {
+  try {
+    const X = await loadXlsx();
+    const wb = X.utils.book_new();
+    sheets.forEach(([name, data]) => {
+      const ws = X.utils.aoa_to_sheet(data.map(r => r.map(c => c == null ? '' : c)));
+      ws['!cols'] = (data[0] || []).map((_, i) => ({ wch: Math.min(70, Math.max(10, ...data.slice(0, 200).map(r => String(r[i] ?? '').split('\n')[0].length))) }));
+      X.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+    });
+    X.writeFile(wb, file + '.xlsx');
+  } catch (e) {   // fallback: CSV of the first sheet
+    toast('Excel library unavailable — downloading CSV instead', true);
+    const data = sheets[0] ? sheets[0][1] : [];
+    const csvText = data.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    download(new Blob(['﻿' + csvText], { type: 'text/csv' }), file + '.csv');
+  }
+}
+
+/* ===================== PERFORMANCE (lead only) ===================== */
+function perfRange() {
+  const P = S.perf, p = proj();
+  if (P.type === 'month') return { a: P.month + '-01', b: lastDay(P.month), label: monthLabel(P.month, true) };
+  if (P.type === 'quarter') { const q = P.quarter || quarterStartFor(p, monthOf(today())); P.quarter = q; return { a: q + '-01', b: lastDay(addMonths(q, 2)), label: `${MN[+q.slice(5) - 1]}–${MN[(+q.slice(5) + 1) % 12]} ${addMonths(q, 2).slice(0, 4)}` }; }
+  if (P.type === 'year') { const y = P.year || planYearOf(p, monthOf(today())); P.year = y; const s = planYearStart(p, y); return { a: s + '-01', b: lastDay(addMonths(s, 11)), label: `${monthLabel(s)} – ${monthLabel(addMonths(s, 11))}` }; }
+  if (!P.from) { P.from = monthOf(today()) + '-01'; P.to = today(); }
+  return { a: P.from, b: P.to, label: `${dShort(P.from)} ${P.from.slice(0, 4)} – ${dShort(P.to)} ${P.to.slice(0, 4)}` };
+}
+function perfFor(mid, a, b, pid) {
+  const t = today(), curW = mondayOf(t);
+  const ws = rows('weeks', r => (!pid || r.projectId === pid) && weekIn(r.weekStart, a, b) && csv(r.ownerIds).includes(mid));
+  const c = { total: ws.length, Done: 0, Partial: 0, 'In progress': 0, 'Not done': 0, Deferred: 0, Dropped: 0, pending: 0, unreviewed: 0 };
+  ws.forEach(r => {
+    const s = r.status || '';
+    if (s === 'Planned' || s === '') { if (r.weekStart >= curW) c.pending++; else c.unreviewed++; }
+    else if (s === 'Not updated') c.unreviewed++;
+    else c[s] = (c[s] || 0) + 1;
+  });
+  const reviewed = c.Done + c.Partial + c['In progress'] + c['Not done'] + c.Deferred;
+  const completion = reviewed ? Math.round((c.Done + 0.5 * c.Partial + 0.25 * c['In progress']) / reviewed * 100) : null;
+  const tg = rows('months', r => (!pid || r.projectId === pid) && r.month >= monthOf(a) && r.month <= monthOf(b) && csv(r.ownerIds).includes(mid));
+  const logs = rows('daily', r => r.memberId === mid);
+  const first = logs.map(r => r.date).sort()[0];
+  const lastLog = logs.map(r => r.date).sort().slice(-1)[0];
+  const m = member(mid);
+  let start = a; if (first && first > start) start = first;
+  let end = b < addDays(t, -1) ? b : addDays(t, -1);
+  if (m && m.active === 'no' && lastLog && lastLog < end) end = lastLog;
+  const lmap = new Map(logs.map(r => [r.date, r]));
+  let work = 0, logged = 0, leave = 0, half = 0, onTime = 0, timed = 0;
+  if (first && start <= end) daysIn(start, end).forEach(d => {
+    const r = lmap.get(d);
+    const type = r ? r.dayType : dayDefault(d);
+    if (type === 'Leave') { leave++; return; }
+    if (type === 'Half day') half++;
+    if (!['Working', 'Half day', 'On duty / Tour'].includes(type)) return;
+    work++;
+    if (r && r.activities) {
+      logged++;
+      if (r.createdBy && r.createdBy !== 'import') { timed++; if (r.createdAt.slice(0, 10) <= addDays(d, 2)) onTime++; }
+    }
+  });
+  return { ws, c, reviewed, completion, targets: tg.length, targetsDone: tg.filter(r => r.status === 'Done').length, work, logged, leave, half,
+    fill: work ? Math.round(logged / work * 100) : null, onTime: timed ? Math.round(onTime / timed * 100) : null };
+}
+const pct = v => v == null ? '—' : v + '%';
+function bar(v, color) { return h('div', { class: 'bar', title: pct(v) }, h('i', { style: `width:${v || 0}%;background:${color || (v >= 75 ? 'var(--ok)' : v >= 50 ? '#d97706' : 'var(--bad)')}` })); }
+function perfView() {
+  const P = S.perf, p = proj(), R = perfRange();
+  const pid = P.project === 'all' ? '' : (P.project || S.project);
+  const ms = rows('members')
+    .filter(m => !pid || csv(D.projects.get(pid).memberIds).includes(m.id))
+    .map(m => ({ m, s: perfFor(m.id, R.a, R.b, pid) }))
+    .filter(x => x.m.role === 'admin' ? x.s.total > 0 : (x.m.active !== 'no' || x.s.total || x.s.logged))
+    .sort((x, y) => x.m.name.localeCompare(y.m.name));
+  const team = rows('weeks', r => (!pid || r.projectId === pid) && weekIn(r.weekStart, R.a, R.b) && csv(r.ownerIds).includes('*'));
+  let nav;
+  if (P.type === 'month') nav = periodNav(R.label, () => { P.month = addMonths(P.month, -1); render(); }, () => { P.month = addMonths(P.month, 1); render(); });
+  else if (P.type === 'quarter') nav = periodNav(R.label, () => { P.quarter = addMonths(P.quarter, -3); render(); }, () => { P.quarter = addMonths(P.quarter, 3); render(); });
+  else if (P.type === 'year') nav = periodNav(R.label, () => { P.year = String(+P.year - 1); render(); }, () => { P.year = String(+P.year + 1); render(); });
+  else nav = h('div', { class: 'row' }, h('input', { type: 'date', value: P.from, style: 'width:auto', onchange: e => { P.from = e.target.value; render(); } }), '→', h('input', { type: 'date', value: P.to, style: 'width:auto', onchange: e => { P.to = e.target.value; render(); } }));
+  const tbl = h('table', { class: 't perf' },
+    h('thead', {}, h('tr', {}, ['Member', 'Location', 'Weekly tasks', 'Done', 'Partial', 'Not done / deferred', 'Not reviewed', 'Completion', '', 'Monthly targets done', 'Daily sheet filled', '', 'Leave days', 'Logged on time', ''].map(x => h('th', {}, x)))),
+    h('tbody', {}, ms.map(({ m, s }) => h('tr', {},
+      h('td', { class: 'name' }, m.name, m.active === 'no' ? h('span', { class: 'small muted' }, ' (inactive)') : ''), h('td', {}, m.location || ''),
+      h('td', {}, s.c.total), h('td', {}, s.c.Done), h('td', {}, s.c.Partial), h('td', {}, s.c['Not done'] + s.c.Deferred), h('td', {}, s.c.unreviewed),
+      h('td', { class: 'b' }, pct(s.completion)), h('td', { style: 'width:90px' }, bar(s.completion)),
+      h('td', {}, s.targets ? `${s.targetsDone}/${s.targets}` : '—'),
+      h('td', { class: 'b' }, s.work ? `${pct(s.fill)} (${s.logged}/${s.work})` : '—'), h('td', { style: 'width:90px' }, bar(s.fill, '#2563eb')),
+      h('td', {}, s.leave), h('td', {}, pct(s.onTime)),
+      h('td', {}, h('button', { class: 'btn sm', onclick: () => memberReport(m, R, pid) }, 'Report'))))));
+  return h('div', {},
+    h('div', { class: 'row between mb' }, h('div', {}, h('h1', {}, 'Performance'), h('div', { class: 'sub' }, 'Only visible to the team lead. Completion = (done + ½ partial + ¼ in progress) ÷ reviewed weekly tasks. Team-wide (“Team”) tasks are not counted per person.')),
+      h('button', { class: 'btn', onclick: () => perfExcel(ms, R, pid) }, '⬇ Excel (all members)')),
+    h('div', { class: 'row mb' },
+      h('div', { class: 'seg' }, [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year'], ['custom', 'Custom']].map(([k, l]) => h('button', { class: P.type === k ? 'on' : '', onclick: () => { P.type = k; render(); } }, l))),
+      h('select', { style: 'width:auto', onchange: e => { P.project = e.target.value; render(); } }, [['all', 'All projects']].concat(myProjects().map(x => [x.id, x.code])).map(([v, l]) => h('option', { value: v, selected: v === (P.project || S.project) }, l))),
+      nav),
+    ms.length ? h('div', { style: 'overflow-x:auto' }, tbl) : h('div', { class: 'empty' }, 'No members in this project.'),
+    h('p', { class: 'small muted' }, `Team-wide tasks in this period: ${team.length} (${countsLine(team)}). “Logged on time” = daily entries saved within 2 days of the date (only entries made in this app; imported history is not counted).`));
+}
+function perfMonthly(mid, a, b, pid) {
+  const out = []; for (let m = monthOf(a); m <= monthOf(b); m = addMonths(m, 1)) { const s = perfFor(mid, m + '-01' < a ? a : m + '-01', lastDay(m) > b ? b : lastDay(m), pid); out.push([m, s]); }
+  return out;
+}
+function memberReportHtml(m, R, pid, note) {
+  const s = perfFor(m.id, R.a, R.b, pid);
+  const pname = pid ? D.projects.get(pid).name : 'All projects';
+  const trend = perfMonthly(m.id, R.a, R.b, pid);
+  let html = `<div class="hdr"><div><h1>Performance Report</h1><div>${esc(m.name)} · ${esc(m.location || '')}</div></div><div style="text-align:right"><b>${esc(R.label)}</b><br><small>${esc(pname)} · prepared ${esc(dLabel(today()))} ${today().slice(0, 4)}</small></div></div>`;
+  html += `<h2>1. Summary</h2>` + tableHtml(['Measure', 'Value'], [
+    ['Weekly commitments', s.c.total], ['Done', s.c.Done], ['Partially done', s.c.Partial], ['In progress at review', s.c['In progress']],
+    ['Not done / deferred', s.c['Not done'] + s.c.Deferred], ['Not reviewed', s.c.unreviewed], ['Commitment completion', pct(s.completion)],
+    ['Monthly targets owned / done', s.targets ? `${s.targets} / ${s.targetsDone}` : '—'],
+    ['Daily sheet filled (working days)', s.work ? `${pct(s.fill)} (${s.logged} of ${s.work})` : '—'], ['Leave days', s.leave], ['Daily entries logged on time', pct(s.onTime)]]);
+  if (trend.length > 1) html += `<h2>2. Month-wise trend</h2>` + tableHtml(['Month', 'Commitments', 'Done', 'Completion', 'Daily sheet filled'], trend.map(([mm, t]) => [esc(monthLabel(mm)), t.c.total, t.c.Done, pct(t.completion), t.work ? pct(t.fill) : '—']));
+  html += `<h2>${trend.length > 1 ? 3 : 2}. Weekly commitments</h2>` + (s.ws.length ? tableHtml(['Week of', 'Task', 'Status', 'Update'], s.ws.sort((x, y) => x.weekStart.localeCompare(y.weekStart)).map(r => [esc(dShort(r.weekStart)), multi(r.title), esc(r.status || ''), multi(r.update)])) : '<p><i>No commitments in this period.</i></p>');
+  html += `<h2>Team lead’s remarks</h2><p>${note ? multi(note) : '&nbsp;'}</p>`;
+  return { html, s };
+}
+function memberReport(m, R, pid) {
+  const r = memberReportHtml(m, R, pid, '');
+  const doc = h('div', { class: 'doc', contenteditable: 'true', html: r.html, style: 'padding:24px;max-height:60vh;overflow:auto' });
+  const file = `Performance_${m.name.replace(/\s+/g, '_')}_${R.label.replace(/[^\w]+/g, '_')}`;
+  modal(`Performance report — ${m.name}`, [h('p', { class: 'sub' }, 'Type your remarks at the end of the report (it is editable), then download.'), doc,
+    h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: () => downloadWord(doc.innerHTML, file) }, '⬇ Word'), h('button', { class: 'btn', onclick: () => { document.querySelector('.ov').remove(); printDoc(doc.innerHTML); } }, '🖨 PDF / Print'))], null, { wide: true });
+}
+function perfExcel(ms, R, pid) {
+  const head = ['Member', 'Location', 'Weekly tasks', 'Done', 'Partial', 'In progress', 'Not done', 'Deferred', 'Not reviewed', 'Completion %', 'Monthly targets', 'Monthly targets done', 'Working days', 'Days logged', 'Daily fill %', 'Leave days', 'On-time %'];
+  const summary = [head].concat(ms.map(({ m, s }) => [m.name, m.location, s.c.total, s.c.Done, s.c.Partial, s.c['In progress'], s.c['Not done'], s.c.Deferred, s.c.unreviewed, s.completion ?? '', s.targets, s.targetsDone, s.work, s.logged, s.fill ?? '', s.leave, s.onTime ?? '']));
+  const trend = [['Member', 'Month', 'Commitments', 'Done', 'Completion %', 'Daily fill %']];
+  ms.forEach(({ m }) => perfMonthly(m.id, R.a, R.b, pid).forEach(([mm, t]) => trend.push([m.name, mm, t.c.total, t.c.Done, t.completion ?? '', t.fill ?? ''])));
+  const tasks = [['Member', 'Week of', 'Task', 'Status', 'Update']];
+  ms.forEach(({ m, s }) => s.ws.forEach(r => tasks.push([m.name, r.weekStart, r.title, r.status, r.update])));
+  downloadExcel([['Summary', summary], ['Monthly trend', trend], ['Commitments', tasks]], `Team_Performance_${R.label.replace(/[^\w]+/g, '_')}`);
+}
+
+/* ===================== ADMIN: TEAM, PROJECTS, DATA ===================== */
+function adminView() {
+  const tabs = h('div', { class: 'seg' }, [['team', 'Team members'], ['projects', 'Projects'], ['data', 'Data']].map(([k, l]) => h('button', { class: S.adminTab === k ? 'on' : '', onclick: () => { S.adminTab = k; render(); } }, l)));
+  const body = S.adminTab === 'projects' ? projectsAdmin() : S.adminTab === 'data' ? dataAdmin() : teamAdmin();
+  return h('div', {}, h('div', { class: 'row between mb' }, h('h1', {}, 'Team & projects'), tabs), body);
+}
+function memberProjects(id) { return rows('projects', p => csv(p.memberIds).includes(id)); }
+function teamAdmin() {
+  const ms = rows('members').sort((a, b) => (a.active === 'no') - (b.active === 'no') || a.name.localeCompare(b.name));
+  return h('div', {},
+    h('div', { class: 'row between mb' }, h('div', { class: 'sub' }, 'Add people, give them a first password, and put them in projects. They choose their own password at first sign-in.'),
+      h('button', { class: 'btn pri', onclick: () => memberForm() }, '＋ Add member')),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['Name', 'Username', 'Location', 'Role', 'Projects', 'Login', 'Last sign-in', ''].map(x => h('th', {}, x)))),
+      h('tbody', {}, ms.map(m => h('tr', { style: m.active === 'no' ? 'opacity:.55' : '' },
+        h('td', { class: 'b' }, m.name, m.active === 'no' ? ' (inactive)' : ''), h('td', {}, m.username), h('td', {}, m.location || ''),
+        h('td', {}, m.role === 'admin' ? 'Team lead' : 'Member'), h('td', {}, memberProjects(m.id).map(p => h('span', { class: 'owner' }, p.code))),
+        h('td', {}, m.hasPassword === 'yes' ? (m.mustChange === 'yes' ? h('span', { class: 'pill st-Partial' }, 'first password') : h('span', { class: 'pill st-Done' }, 'active')) : h('span', { class: 'pill ' + stc('Not done') }, 'no password')),
+        h('td', { class: 'small' }, m.lastLogin ? new Date(m.lastLogin).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—'),
+        h('td', {}, h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => memberForm(m) }, 'Edit'), h('button', { class: 'btn sm', onclick: () => resetPassword(m) }, 'Set password')))))))));
+}
+function memberForm(m) {
+  m = m || {};
+  const ps = rows('projects');
+  const F = [{ key: 'name', label: 'Full name' }, { key: 'username', label: 'Username (for sign-in)', help: m.id ? '' : 'lowercase, no spaces — e.g. kavya' },
+    { key: 'email', label: 'Email (optional)', type: 'email' }, { key: 'location', label: 'Location', type: 'select', options: LOCATIONS },
+    { key: 'role', label: 'Role', type: 'select', options: [['member', 'Member'], ['admin', 'Team lead (admin)']] },
+    { key: 'projects', label: 'Projects', type: 'checks', options: ps.map(p => [p.id, p.code]) }];
+  if (!m.id) F.push({ key: 'password', label: 'First password (min 6 characters — share it with them)', default: 'Welcome@' + Math.floor(100 + Math.random() * 900) });
+  if (m.id) F.push({ key: 'active', label: 'Status', type: 'select', options: [['yes', 'Active'], ['no', 'Inactive (left the team)']] });
+  const fm = form(F, Object.assign({ projects: memberProjects(m.id || '-').map(p => p.id).join(','), location: 'Hyderabad', role: 'member', active: 'yes' }, m));
+  modal(m.id ? 'Edit member' : 'Add member', fm.body, async () => {
+    const v = fm.get();
+    const saved = await saveRow('members', { id: m.id, name: v.name, username: v.username, email: v.email, location: v.location, role: v.role, active: v.active || 'yes', _password: v.password });
+    const want = new Set(csv(v.projects));
+    for (const p of ps) {
+      const ids = csv(p.memberIds), has = ids.includes(saved.id);
+      if (want.has(p.id) !== has) await saveRow('projects', { id: p.id, memberIds: (want.has(p.id) ? ids.concat(saved.id) : ids.filter(x => x !== saved.id)).join(',') });
+    }
+    toast(m.id ? 'Saved' : `Added ${saved.name}. Username: ${saved.username}`);
+  });
+}
+function resetPassword(m) {
+  const pw = h('input', { type: 'text', value: 'Welcome@' + Math.floor(100 + Math.random() * 900) });
+  modal(`Set password for ${m.name}`, [h('p', { class: 'sub' }, m.id === S.me.id ? 'This becomes your password.' : 'Share this with them. They will be asked to choose their own at next sign-in.'), h('label', { class: 'f' }, h('span', {}, 'New password'), pw)],
+    async () => { const r = await api('setPassword', { memberId: m.id, password: pw.value }); D.members.set(r.row.id, r.row); toast('Password set'); });
+}
+function projectsAdmin() {
+  const ps = rows('projects').sort((a, b) => a.code.localeCompare(b.code));
+  return h('div', {},
+    h('div', { class: 'row between mb' }, h('div', { class: 'sub' }, 'The start month sets the project’s quarter numbering (e.g. ICS started Jan 2025, so Oct–Dec 2026 is Q8).'), h('button', { class: 'btn pri', onclick: () => projectForm() }, '＋ Add project')),
+    ps.length ? h('div', { class: 'grid g2' }, ps.map(p => h('div', { class: 'card', style: `border-top:4px solid ${p.color || '#888'}` },
+      h('div', { class: 'row between' }, h('h2', {}, p.code + ' · ' + p.name), h('button', { class: 'btn sm', onclick: () => projectForm(p) }, 'Edit')),
+      h('p', { class: 'sub pre' }, p.description || ''),
+      h('div', { class: 'small' }, 'Started ', monthLabel(projStart(p)), ' · now in ', quarterLabel(p, quarterStartFor(p, monthOf(today()))), p.active === 'no' ? ' · archived' : ''),
+      h('div', { class: 'mt' }, projMembers(p).map(m => h('span', { class: 'owner' }, m.name)))))) : h('div', { class: 'empty' }, 'No projects yet.'));
+}
+function projectForm(p) {
+  p = p || {};
+  const fm = form([{ key: 'code', label: 'Short code (shown on tabs)', placeholder: 'ICS' }, { key: 'name', label: 'Project name' },
+    { key: 'description', label: 'Description', type: 'textarea' }, { key: 'startMonth', label: 'Project start month (quarter 1 begins here)', type: 'month', default: monthOf(today()) },
+    { key: 'color', label: 'Colour', type: 'select', options: COLORS.map(c => [c, c]) },
+    { key: 'memberIds', label: 'Members', type: 'checks', options: rows('members', m => m.active !== 'no').map(m => [m.id, m.name]) },
+    { key: 'active', label: 'Status', type: 'select', options: [['yes', 'Active'], ['no', 'Archived']] }],
+    Object.assign({ color: COLORS[rows('projects').length % COLORS.length], memberIds: S.me.id, active: 'yes' }, p));
+  modal(p.id ? 'Edit project' : 'Add project', fm.body, async () => {
+    const v = fm.get(); const r = await saveRow('projects', Object.assign({ id: p.id }, v));
+    if (!p.id) { S.project = r.id; LS.set('tt_project', r.id); }
+    toast('Project saved');
+  });
+}
+function dataAdmin() {
+  const file = h('input', { type: 'file', accept: '.json,application/json' });
+  const info = h('div', { class: 'small muted mt' });
+  let payload = null;
+  const go = h('button', { class: 'btn pri', disabled: true }, 'Import');
+  file.onchange = async () => {
+    payload = null; go.disabled = true;
+    try {
+      payload = JSON.parse(await file.files[0].text());
+      const counts = TBL.filter(t => Array.isArray(payload[t])).map(t => `${payload[t].length} ${t}`);
+      if (!counts.length) throw new Error('This file has no tracker data');
+      info.textContent = 'Found: ' + counts.join(', ') + '. Rows with the same ID are updated, others are added. Existing passwords are kept.';
+      go.disabled = false;
+    } catch (e) { info.textContent = 'Could not read file: ' + e.message; }
+  };
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = 'Importing… (can take a minute)';
+    try {
+      const data = {}; TBL.forEach(t => { if (Array.isArray(payload[t])) data[t] = payload[t]; });
+      const r = await api('importData', { data });
+      toast('Imported: ' + Object.entries(r.counts).map(([k, v]) => `${v} ${k}`).join(', '));
+      await sync(true); S.adminTab = 'team'; render();
+    } catch (e) { toast(e.message, true); go.disabled = false; go.textContent = 'Import'; }
+  };
+  const backup = () => { const o = { meta: { app: 'team-tracker', exported: new Date().toISOString() } }; TBL.forEach(t => o[t] = rows(t)); download(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), `team-tracker-backup-${today()}.json`); };
+  const xl = () => downloadExcel(TBL.map(t => { const r = rows(t); const cols = r.length ? Object.keys(r[0]) : ['empty']; return [t, [cols].concat(r.map(x => cols.map(c => x[c])))]; }), `team-tracker-all-data-${today()}`);
+  return h('div', { class: 'grid g2' },
+    h('div', { class: 'card' }, h('h2', {}, 'Import'), h('p', { class: 'sub' }, 'Load a tracker data file (.json) — for example the 2026 history converted from your Excel sheets. Imported members can’t sign in until you set a password for them under Team members.'), file, info, h('div', { class: 'row mt' }, go)),
+    h('div', { class: 'card' }, h('h2', {}, 'Export / backup'), h('p', { class: 'sub' }, DEMO ? 'Demo mode: everything is in this browser only.' : 'All data also lives in your Google Sheet. These downloads are extra copies.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: backup }, '⬇ Backup (.json)'), h('button', { class: 'btn', onclick: xl }, '⬇ Everything (.xlsx)'))));
+}
+
+
+/* ===================== THEME & TEXTAREA SIZING ===================== */
+function applyTheme() {
+  const t = LS.get('tt_theme', '') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = t;
+  return t;
+}
+function themeButton() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  return h('button', { class: 'btn sm ghost', title: dark ? 'Light mode' : 'Dark mode', onclick: () => { LS.set('tt_theme', dark ? 'light' : 'dark'); applyTheme(); render(); } }, dark ? '☀️' : '🌙');
+}
+function autosize(t) { if (!t || t.classList.contains('hidden')) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 420) + 'px'; }
+function autosizeAll(root) { requestAnimationFrame(() => root.querySelectorAll('textarea').forEach(autosize)); }
+document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') autosize(e.target); });
+
+/* ===================== HOLIDAYS ===================== */
+function weekHolidays(w) {
+  const list = daysIn(w, addDays(w, 4)).flatMap(d => holidaysOn(d).map(x => [d, x]));
+  if (!list.length) return '';
+  return h('div', { class: 'row small', style: 'gap:6px;margin:-4px 0 8px' }, list.map(([d, x]) =>
+    h('span', { class: 'pill ' + (x.type === 'Restricted' ? 'hol-rh' : 'hol-c') }, (x.type === 'Restricted' ? 'RH ' : '🎉 ') + dLabel(d) + ' · ' + x.name)));
+}
+function holClass(d) {
+  const hs = holidaysOn(d);
+  if (hs.some(x => x.type === 'Compulsory')) return 'hol-c';
+  if (hs.some(x => x.type === 'Additional')) return 'hol-a';
+  if (hs.some(x => x.type === 'Declared')) return 'hol-d';
+  if (hs.length) return 'hol-rh';
+  return isWeekend(d) ? 'we' : '';
+}
+function miniMonth(m) {
+  const first = m + '-01', lead = (parse(first).getDay() + 6) % 7, t = today();
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(h('div', { class: 'cd blank' }));
+  daysIn(first, lastDay(m)).forEach(d => {
+    const hs = holidaysOn(d);
+    cells.push(h('div', { class: 'cd ' + holClass(d) + (d === t ? ' now' : ''), title: hs.map(x => `${x.name} (${x.type})`).join('\n') || '' }, String(+d.slice(8))));
+  });
+  return h('div', { class: 'mm' }, h('div', { class: 'mmh' }, MNF[+m.slice(5) - 1]),
+    h('div', { class: 'mmg' }, ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => h('div', { class: 'cd dh' }, x)), cells));
+}
+function holidaysView() {
+  if (!S.holYear) S.holYear = today().slice(0, 4);
+  const y = S.holYear;
+  const list = rows('holidays', x => x.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date) || HOL_TYPES.indexOf(a.type) - HOL_TYPES.indexOf(b.type));
+  const closedDates = [...new Set(list.filter(x => x.type !== 'Restricted').map(x => x.date))];
+  const days = daysIn(y + '-01-01', y + '-12-31');
+  const weekOffs = days.filter(isWeekend).length, clash = closedDates.filter(isWeekend).length;
+  const working = days.length - weekOffs - (closedDates.length - clash);
+  const n = t => list.filter(x => x.type === t).length;
+  const prov = list.some(x => /provisional/i.test(x.notes || ''));
+  const typeName = { Compulsory: 'Compulsory', Additional: 'Additional', Declared: 'Declared', Restricted: 'Restricted (RH)' };
+  return h('div', {},
+    h('div', { class: 'row between mb' },
+      h('div', {}, h('h1', {}, 'Holiday calendar'), h('div', { class: 'sub' }, 'Weekly offs are Saturday & Sunday. Holidays are filled into everyone’s daily sheet automatically; RH (restricted) days stay working days unless you take one.')),
+      h('div', { class: 'row' }, periodNav(y, () => { S.holYear = String(+y - 1); render(); }, () => { S.holYear = String(+y + 1); render(); }),
+        isAdmin() ? h('button', { class: 'btn', onclick: loadBuiltinHolidays }, '⇣ Load 2026–27 list') : '',
+        isAdmin() ? h('button', { class: 'btn pri', onclick: () => holidayForm({ date: y + '-01-01', type: 'Compulsory' }) }, '＋ Holiday') : '')),
+    prov ? h('div', { class: 'note mb' }, '⚠ Some ', y, ' holidays are provisional (C-DAC’s additional holidays repeat the 2026 choices). Edit them once the official C-DAC list is issued.') : '',
+    h('div', { class: 'kpis mb' }, [['Weekly offs', weekOffs], ['Compulsory', n('Compulsory')], ['Additional', n('Additional')], ['Declared', n('Declared')], ['On weekends', clash], ['Restricted (RH)', n('Restricted')], ['Working days excl. RH', working]]
+      .map(([l, v]) => h('div', { class: 'kpi' }, h('b', {}, v), h('span', {}, l)))),
+    list.length ? '' : h('div', { class: 'empty mb' }, isAdmin() ? 'No holidays for this year yet — use “Load 2026–27 list” or add them one by one.' : 'The team lead has not added holidays for this year yet.'),
+    h('div', { class: 'cal mb' }, Array.from({ length: 12 }, (_, i) => miniMonth(`${y}-${pad(i + 1)}`))),
+    h('div', { class: 'row small mb', style: 'gap:10px' }, [['hol-c', 'Compulsory'], ['hol-a', 'Additional'], ['hol-d', 'Declared'], ['hol-rh', 'Restricted (RH)'], ['we', 'Weekly off']].map(([c, l]) => h('span', { class: 'row', style: 'gap:4px' }, h('span', { class: 'cd sw ' + c }), l))),
+    list.length ? h('div', { style: 'overflow-x:auto' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['Date', 'Day', 'Type', 'Holiday', 'Notes', isAdmin() ? '' : null].filter(x => x !== null).map(x => h('th', {}, x)))),
+      h('tbody', {}, list.map(x => h('tr', { class: isWeekend(x.date) ? 'we' : '' },
+        h('td', { class: 'date' }, `${pad(+x.date.slice(8))} ${MN[+x.date.slice(5, 7) - 1]}`), h('td', {}, DN[parse(x.date).getDay()]),
+        h('td', {}, h('span', { class: 'pill ' + { Compulsory: 'hol-c', Additional: 'hol-a', Declared: 'hol-d', Restricted: 'hol-rh' }[x.type] }, typeName[x.type])),
+        h('td', { class: 'b' }, x.name), h('td', { class: 'small muted' }, x.notes || ''),
+        isAdmin() ? h('td', {}, h('div', { class: 'row', style: 'gap:4px;flex-wrap:nowrap' }, h('button', { class: 'btn sm', onclick: () => holidayForm(x) }, '✎'), h('button', { class: 'btn sm danger', onclick: () => confirmDelete('holidays', x) }, '🗑'))) : null))))) : '');
+}
+function holidayForm(x) {
+  const fm = form([{ key: 'date', label: 'Date', type: 'date' }, { key: 'name', label: 'Holiday name' },
+    { key: 'type', label: 'Type', type: 'select', options: HOL_TYPES.map(t => [t, t === 'Restricted' ? 'Restricted (RH — optional)' : t]) },
+    { key: 'notes', label: 'Notes (optional)' }], x);
+  modal(x.id ? 'Edit holiday' : 'Add holiday', fm.body, async () => {
+    const v = fm.get(); await saveRow('holidays', Object.assign({ id: x.id }, v)); toast('Saved');
+  });
+}
+function loadBuiltinHolidays() {
+  const yrs = [...new Set(BUILTIN_HOLIDAYS.map(x => x.date.slice(0, 4)))].join(' & ');
+  modal('Load holiday list', [h('p', {}, `Adds the ${BUILTIN_HOLIDAYS.length} holidays for ${yrs}: 2026 from the C-DAC holiday list PDF, 2027 from the DoPT order of 16 July 2026 (the 3 additional + Ambedkar Jayanti are provisional).`),
+    h('p', { class: 'sub' }, 'Holidays you added yourself are kept. Built-in entries you edited earlier are reset to the original.')],
+    async () => { const r = await api('importData', { data: { holidays: BUILTIN_HOLIDAYS } }); await sync(false); toast(`Loaded ${r.counts.holidays} holidays`); }, { okText: 'Load' });
+}
+
+/* ---------------- start ---------------- */
+(function start() {
+  document.title = CONFIG.TITLE;
+  applyTheme();
+  if (S.token) {
+    const uid = LS.get('tt_uid', '');
+    if (uid && loadCache(uid)) { /* instant paint from cache */ }
+  }
+  render();
+  if (S.token) sync(!S.serverTime).then(() => { if (S.me) LS.set('tt_uid', S.me.id); });
+  setInterval(() => { if (document.visibilityState === 'visible' && S.token) sync(false); }, (CONFIG.POLL_SECONDS || 60) * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.token) sync(false); });
+})();
+
+</script>
+</body>
+</html>
