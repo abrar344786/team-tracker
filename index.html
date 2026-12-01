@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Team Work Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
 <style>
 :root{
@@ -28,7 +31,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01","tnum"}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--acc)}
 .hidden{display:none!important}
@@ -52,7 +55,7 @@ main{max-width:1240px;margin:0 auto;padding:12px 14px 30px}
 .demo{background:var(--p-amber-bg);border-bottom:1px solid var(--line);color:var(--warn);font-size:12px;padding:4px 14px;text-align:center}
 .note{background:var(--p-amber-bg);color:var(--warn);border-radius:var(--r);padding:6px 10px;font-size:12.5px}
 /* ---- generic ---- */
-h1{font-size:18px;margin:0 0 2px} h2{font-size:14.5px;margin:0 0 8px} h3{font-size:13px;margin:0 0 6px}
+h1{font-size:19px;margin:0 0 2px;letter-spacing:-.015em;font-weight:700} h2{font-size:15px;margin:0 0 8px;letter-spacing:-.01em;font-weight:650} h3{font-size:13.5px;margin:0 0 6px;font-weight:650}
 .sub{color:var(--muted);font-size:12.5px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;box-shadow:var(--shadow)}
 .grid{display:grid;gap:10px}
@@ -88,7 +91,8 @@ label.f{display:block;margin-bottom:8px} label.f>span{display:block;font-size:11
 .hol-c{background:var(--h-c)!important;color:var(--h-c-ink)!important} .hol-a{background:var(--h-a)!important;color:var(--h-a-ink)!important}
 .hol-d{background:var(--h-d)!important;color:var(--h-d-ink)!important} .hol-rh{background:var(--h-rh)!important;color:var(--h-rh-ink)!important}
 select.status{width:auto;font-weight:600;font-size:11.5px;padding:1px 4px;border-radius:999px;border:0}
-.owner{display:inline-block;font-size:11px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:3px;color:var(--ink)}
+.owner{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;background:color-mix(in srgb,var(--mc,#64748b) 12%,transparent);border-radius:999px;padding:0 8px 0 6px;margin-right:3px;color:color-mix(in srgb,var(--mc,#64748b) 80%,var(--ink))}
+.owner i{width:7px;height:7px;border-radius:50%;background:var(--mc,#64748b);display:inline-block}
 .empty{color:var(--muted);text-align:center;padding:12px;border:1px dashed var(--line);border-radius:var(--r);background:var(--card)}
 .pre{white-space:pre-wrap}
 .muted{color:var(--muted)} .small{font-size:12px} .b{font-weight:700} .err{color:var(--bad)}
@@ -121,12 +125,13 @@ select.status{width:auto;font-weight:600;font-size:11.5px;padding:1px 4px;border
 .task textarea{font-size:12.5px}
 .task .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 @media(max-width:600px){.task .grid2{grid-template-columns:1fr}}
-.task.mine{border-left:3px solid var(--acc)}
+.task{border-left:4px solid var(--mc,var(--line))}
+.task.mine{box-shadow:0 0 0 1px color-mix(in srgb,var(--mc) 35%,transparent)}
 .task.add{background:var(--soft)}
 .ochips{display:flex;gap:4px;flex-wrap:wrap}
 .ochip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 9px;font-size:12px;cursor:pointer;font-weight:600}
-.ochip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-[data-theme=dark] .ochip.on{color:#0b1220}
+.ochip{border-color:color-mix(in srgb,var(--mc,var(--acc)) 35%,var(--line))}
+.ochip.on{background:var(--mc,var(--acc));color:#fff;border-color:var(--mc,var(--acc))}
 .saved{font-size:11px;color:var(--ok);min-width:40px}
 .saving{color:var(--muted)}
 /* ---- tables ---- */
@@ -137,7 +142,7 @@ table.t tr.we td{background:var(--off)}
 table.t tr.today td{background:var(--today)}
 table.t tr.yday td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 table.t td.date{white-space:nowrap;font-weight:600;width:110px}
-table.t td.dt{width:124px}
+table.t td.dt{width:150px}
 table.t td.dt select{padding:3px 5px}
 .holtag{font-size:10.5px;font-weight:600;color:var(--h-c-ink);background:var(--h-c);border-radius:4px;padding:0 4px;margin-top:2px;white-space:normal;max-width:130px}
 .holtag.rh{color:var(--h-rh-ink);background:var(--h-rh)}
@@ -187,6 +192,75 @@ table.t td.dt select{padding:3px 5px}
   body.printing .doc{box-shadow:none;padding:0;max-width:none}
 }
 #printarea{display:none}
+
+/* ===== members: avatars ===== */
+.av{--mc:#64748b;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;flex:none;
+  background:linear-gradient(135deg,var(--mc),color-mix(in srgb,var(--mc) 70%,#000));color:#fff;font-weight:700;font-size:12px;letter-spacing:.02em;box-shadow:0 0 0 2px var(--card)}
+.av-sm{width:22px;height:22px;font-size:9.5px} .av-xs{width:18px;height:18px;font-size:8.5px;margin-left:-4px} .av-lg{width:44px;height:44px;font-size:16px}
+.who{display:inline-flex;align-items:center;gap:7px}
+/* ===== daily sheet day types ===== */
+.dt-Working{--dc:#16a34a} .dt-Half-day{--dc:#f59e0b} .dt-On-duty-Tour{--dc:#0891b2} .dt-Leave{--dc:#e11d48} .dt-Holiday{--dc:#9333ea} .dt-Week-off{--dc:#64748b}
+select.daytype{font-weight:600;border-color:color-mix(in srgb,var(--dc) 45%,var(--line));background:color-mix(in srgb,var(--dc) 12%,var(--field));color:color-mix(in srgb,var(--dc) 75%,var(--ink))}
+select.daytype option{background:var(--field);color:var(--ink)}
+table.dailytbl tr td:first-child{box-shadow:inset 4px 0 0 var(--dc,transparent)}
+table.dailytbl tr.dt-Week-off td,table.dailytbl tr.dt-Holiday td{background:color-mix(in srgb,var(--dc) 6%,var(--card))}
+table.dailytbl tr.dt-Leave td{background:color-mix(in srgb,var(--dc) 6%,var(--card))}
+table.dailytbl tr.today td{background:var(--today)}
+table.dailytbl tr.yday td:first-child{box-shadow:inset 4px 0 0 var(--acc)}
+.dtchip{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;
+  background:color-mix(in srgb,var(--dc,#64748b) 13%,transparent);color:color-mix(in srgb,var(--dc,#64748b) 80%,var(--ink))}
+.dtchip.miss{--dc:#e11d48}
+/* ===== home ===== */
+.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 18px;border-radius:12px;border:1px solid var(--line);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 14%,var(--card)),var(--card) 60%)}
+.hello{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px 8px 10px;min-width:180px}
+.stat b{display:block;font-size:17px;letter-spacing:-.01em} .stat span{font-size:11.5px;color:var(--muted);font-weight:500}
+.flame{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:50%;background:var(--p-amber-bg)}
+.ring{--p:0;--c:var(--ok);width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(closest-side,var(--card) 74%,transparent 76% 100%),conic-gradient(var(--c) calc(var(--p)*1%),var(--p-gray-bg) 0)}
+.ring span{font-size:10.5px;font-weight:700}
+.hcard{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.hhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hhead h2{margin:0}
+.hlist{display:flex;flex-direction:column}
+.hrow{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.ht{min-width:0} .ht .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.4}
+.hm{margin-top:3px;padding-left:4px;display:flex}
+.hs{font-size:11.5px;font-weight:600;white-space:nowrap;background:none!important;padding-top:1px}
+.sdot{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--p-gray-bg);border:2px solid var(--muted)}
+.sdot.st-Done{background:var(--ok);border-color:var(--ok)} .sdot.st-Partial{background:var(--p-amber-bg);border-color:var(--warn)}
+.sdot.st-In-progress{background:var(--p-blue-bg);border-color:var(--p-blue)} .sdot.st-Planned{background:transparent;border-color:var(--p-indigo)}
+.sdot.st-Not-done{background:var(--p-red-bg);border-color:var(--bad)} .sdot.st-Deferred{background:var(--p-violet-bg);border-color:var(--purple)}
+.hempty{color:var(--muted);font-size:13px;padding:10px 12px;border-radius:8px;background:var(--soft)}
+.bar.big{height:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;padding:6px 0;background:var(--card);cursor:pointer}
+.day .dn{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em} .day b{font-size:15px}
+.day i{font-style:normal;font-size:11px;font-weight:700}
+.day.ok{background:color-mix(in srgb,var(--ok) 12%,var(--card));border-color:color-mix(in srgb,var(--ok) 40%,var(--line))} .day.ok i{color:var(--ok)}
+.day.miss{border-style:dashed;border-color:color-mix(in srgb,var(--bad) 45%,var(--line))} .day.miss i{color:var(--bad)}
+.day.lv{background:var(--p-amber-bg)}
+.teamgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.tm{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;padding:10px;border-radius:10px;border:1px solid var(--line);cursor:pointer;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mc) 8%,var(--card)),var(--card))}
+.tm:hover{border-color:var(--mc)}
+.tmi b{display:block;font-size:13.5px} .tmi span{font-size:11.5px;color:var(--muted)}
+.tms{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:6px}
+@media(max-width:600px){.stat{min-width:0;flex:1 1 140px}.hero{padding:12px}}
+
+.homegrid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.homegrid .span-all{grid-column:1/-1}
+@media(max-width:1000px){.homegrid{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.homegrid{grid-template-columns:1fr}}
+.qwrap{display:flex;gap:16px;align-items:flex-start}
+.qcols{flex:1;min-width:0}
+.qcols .hlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:24px}
+.qcols .hrow:last-child{border-bottom:1px solid var(--line)}
+.lastlog{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px}
+.lastlog .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;margin-top:2px}
 
 </style>
 </head>
@@ -502,6 +576,8 @@ const HOL_TYPES = ['Compulsory', 'Additional', 'Declared', 'Restricted'];
 const WEEK_STATUS = ['Planned', 'In progress', 'Done', 'Partial', 'Not done', 'Deferred', 'Dropped'];
 const PLAN_STATUS = ['Not started', 'In progress', 'Done', 'Partial', 'Deferred', 'Dropped'];
 const DAY_TYPES = ['Working', 'Half day', 'On duty / Tour', 'Leave', 'Holiday', 'Week off'];
+const DAY_ICON = { 'Working': '💼', 'Half day': '🌓', 'On duty / Tour': '🚆', 'Leave': '🌴', 'Holiday': '🎉', 'Week off': '🛋️' };
+const dtc = v => 'dt-' + String(v || 'Working').replace(/[^A-Za-z]+/g, '-');
 const LOCATIONS = ['Hyderabad', 'Bangalore', 'Other'];
 const COLORS = ['#2563eb', '#c2410c', '#15803d', '#7c3aed', '#0e7490', '#be123c', '#4d7c0f', '#a16207'];
 const LS = {
@@ -815,12 +891,34 @@ function modal(title, body, onOk, opt = {}) {
   const f = ov.querySelector('input,textarea,select'); if (f) setTimeout(() => f.focus(), 30);
   return { close, ov };
 }
+/* ---------------- member colours (stable: first-come members keep their colour) ---------------- */
+const MEMBER_COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#65a30d', '#c026d3', '#ea580c', '#0d9488', '#4f46e5'];
+let _mc = null, _mcKey = '';
+function memberColor(id) {
+  if (id === '*') return '#64748b';
+  const key = [...D.members.keys()].join(',');
+  if (!_mc || _mcKey !== key) {
+    _mc = new Map(); _mcKey = key; const used = new Set();
+    [...D.members.values()].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id)).forEach(m => {
+      let i = [...m.id].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7) % MEMBER_COLORS.length, n = 0;
+      while (used.has(i) && n++ < MEMBER_COLORS.length) i = (i + 1) % MEMBER_COLORS.length;
+      used.add(i); _mc.set(m.id, MEMBER_COLORS[i]);
+    });
+  }
+  return _mc.get(id) || '#64748b';
+}
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+function avatar(id, size) {
+  const m = member(id), name = id === '*' ? 'Team' : (m ? m.name : id);
+  return h('span', { class: 'av' + (size ? ' av-' + size : ''), style: '--mc:' + memberColor(id), title: name }, id === '*' ? '★' : initials(name));
+}
+function nameTag(id) { return h('span', { class: 'who' }, avatar(id, 'sm'), mname(id)); }
 function ownerPicker(p, value, opts = {}) {
   let sel = new Set(csv(value));
   const box = h('div', { class: 'ochips' });
   const list = [{ id: '*', name: 'Team' }].concat(projMembers(p).filter(m => m.active !== 'no' || sel.has(m.id)));
   if (opts.extra) rows('members', m => m.active !== 'no' && !list.find(x => x.id === m.id)).forEach(m => list.push(m));
-  const paint = () => { box.innerHTML = ''; list.forEach(m => box.append(h('button', { type: 'button', class: 'ochip' + (sel.has(m.id) ? ' on' : ''), onclick: () => { sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id); paint(); opts.onchange && opts.onchange(); } }, m.name))); };
+  const paint = () => { box.innerHTML = ''; list.forEach(m => box.append(h('button', { type: 'button', class: 'ochip' + (sel.has(m.id) ? ' on' : ''), style: '--mc:' + memberColor(m.id), onclick: () => { sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id); paint(); opts.onchange && opts.onchange(); } }, m.name))); };
   paint();
   box.getValue = () => [...sel].join(',');
   box.reset = () => { sel = new Set(); paint(); };
@@ -855,7 +953,7 @@ function statusSelect(list, value, onchange, disabled) {
   s.onchange = () => { s.className = 'status pill ' + stc(s.value); onchange(s.value); };
   return s;
 }
-function owners(v) { return csv(v).map(id => h('span', { class: 'owner' }, mname(id))); }
+function owners(v) { return csv(v).map(id => h('span', { class: 'owner', style: '--mc:' + memberColor(id) }, h('i', {}), mname(id))); }
 function detailBlock(text) {
   if (!text) return '';
   const d = h('div', { class: 'det' }, text);
@@ -875,53 +973,103 @@ function periodNav(label, onPrev, onNext, extra) {
 }
 
 /* ===================== HOME ===================== */
+function ring(pct, color, label) {
+  const v = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  return h('div', { class: 'ring', style: `--p:${v};--c:${color || 'var(--ok)'}` }, h('span', {}, label ?? v + '%'));
+}
+function sdot(status) { return h('span', { class: 'sdot ' + stc(status), title: status || 'Not set' }); }
+function cheer() {
+  const msgs = ['Nice work! ✅', 'Done and dusted ✨', 'One more off the list 🙌', 'Great going! 🚀', 'Well done 👏'];
+  toast(msgs[Math.floor(Math.random() * msgs.length)]);
+}
+function greeting() { const hr = new Date().getHours(); return hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'; }
+function dayFilled(mid, d, map) { const r = map.get(d); return !!r && (r.dayType !== 'Working' || !!r.activities); }
+function streakFor(mid) {
+  const map = new Map(rows('daily', r => r.memberId === mid).map(r => [r.date, r]));
+  let n = 0;
+  for (let d = addDays(today(), -1), k = 0; k < 120; d = addDays(d, -1), k++) {
+    if (isOff(d) && !map.get(d)) continue;
+    if (dayFilled(mid, d, map)) n++; else break;
+  }
+  return n;
+}
+function listRows(items, opts = {}) {
+  const max = opts.max || 6, shown = items.slice(0, max);
+  return h('div', { class: 'hlist' }, shown.map(r => h('div', { class: 'hrow' },
+    sdot(r.status), h('div', { class: 'ht' }, h('div', { class: 'clamp' }, r.title.split('\n')[0]), opts.meta ? h('div', { class: 'hm' }, opts.meta(r)) : ''),
+    h('span', { class: 'hs ' + stc(r.status) }, r.status || 'Not set'))),
+    items.length > max ? h('div', { class: 'small muted', style: 'padding:4px 0 0 18px' }, `+ ${items.length - max} more`) : '');
+}
 function homeView() {
   const p = proj(), me = S.me, t = today(), wk = mondayOf(t), m = monthOf(t);
-  const myWeek = rows('weeks', r => r.projectId === p.id && r.weekStart === wk && csv(r.ownerIds).includes(me.id));
+  const myWeek = rows('weeks', r => r.projectId === p.id && r.weekStart === wk && csv(r.ownerIds).includes(me.id)).sort(byTitle);
   const allWeek = rows('weeks', r => r.projectId === p.id && r.weekStart === wk);
   const monthT = rows('months', r => r.projectId === p.id && r.month === m).sort(byTitle);
-  const q = quarterStartFor(p, m), qT = rows('quarters', r => r.projectId === p.id && r.quarter === q);
-  const qDone = qT.filter(r => r.status === 'Done').length;
-  // last 7 working days of my daily sheet
+  const q = quarterStartFor(p, m), qT = rows('quarters', r => r.projectId === p.id && r.quarter === q).sort(byTitle);
+  const done = l => l.filter(r => r.status === 'Done').length;
   const recent = []; for (let d = addDays(t, -1), n = 0; recent.length < 7 && n < 60; d = addDays(d, -1), n++) if (!isOff(d)) recent.unshift(d);
   const dmap = new Map(rows('daily', r => r.memberId === me.id).map(r => [r.date, r]));
-  const filled = d => { const r = dmap.get(d); return r && (r.dayType !== 'Working' || r.activities); };
-  const missing = recent.filter(d => !filled(d));
-  const card = (title, ...kids) => h('div', { class: 'card' }, h('h2', {}, title), ...kids);
+  const missing = recent.filter(d => !dayFilled(me.id, d, dmap));
+  const streak = streakFor(me.id);
+  const go = (view, extra) => () => { S.view = view; Object.assign(S, extra || {}); render(); window.scrollTo(0, 0); };
+  const card = (title, sub, action, ...kids) => h('div', { class: 'card hcard' },
+    h('div', { class: 'hhead' }, h('div', {}, h('h2', {}, title), sub ? h('div', { class: 'sub' }, sub) : ''), action || ''), ...kids);
+  const pctW = myWeek.length ? done(myWeek) / myWeek.length * 100 : 0;
+  const pctM = monthT.length ? done(monthT) / monthT.length * 100 : 0;
+  const pctQ = qT.length ? done(qT) / qT.length * 100 : 0;
+  const hero = h('div', { class: 'hero', style: '--pc:' + (p.color || 'var(--acc)') },
+    h('div', { class: 'row', style: 'gap:12px' }, avatar(me.id, 'lg'),
+      h('div', {}, h('div', { class: 'hello' }, `${greeting()}, ${me.name.split(' ')[0]}`),
+        h('div', { class: 'sub' }, `${dLabel(t)} ${t.slice(0, 4)} · ${p.name}`))),
+    h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, ring(pctW, 'var(--acc)'), h('div', {}, h('b', {}, `${done(myWeek)}/${myWeek.length}`), h('span', {}, 'my tasks done this week'))),
+      h('div', { class: 'stat' }, h('div', { class: 'flame' }, streak ? '🔥' : '🌱'), h('div', {}, h('b', {}, streak + (streak === 1 ? ' day' : ' days')), h('span', {}, 'daily-sheet streak'))),
+      h('div', { class: 'stat' }, ring(pctM, 'var(--ok)'), h('div', {}, h('b', {}, `${done(monthT)}/${monthT.length}`), h('span', {}, MN[+m.slice(5) - 1] + ' targets done')))));
 
-  const g = h('div', { class: 'grid g2' },
-    card('Your daily sheet',
-      h('div', { class: 'row' }, recent.map(d => h('span', { class: 'pill ' + stc(filled(d) ? 'Done' : 'Not done'), title: dLabel(d) }, dLabel(d).slice(0, 6)))),
-      h('p', { class: 'sub' }, missing.length ? `${missing.length} of the last 7 working days not filled.` : 'All caught up for the last 7 working days. 👍'),
-      h('button', { class: 'btn pri', onclick: () => { S.view = 'daily'; S.dailyMember = me.id; S.dailyMonth = monthOf(addDays(t, -1)); render(); } }, 'Fill yesterday (' + dLabel(addDays(t, -1)) + ')')),
-    card(`This week · ${weekRange(wk)}`,
-      myWeek.length ? h('div', { class: 'items' }, myWeek.map(r => h('div', { class: 'mini' }, h('span', {}, r.title.split('\n')[0]), statusPill(r.status))))
-        : h('p', { class: 'sub' }, allWeek.length ? 'No tasks with your name this week.' : 'This week has not been planned yet.'),
-      h('div', { class: 'row mt' }, h('span', { class: 'sub' }, `${allWeek.length} team tasks this week`), h('div', { class: 'spacer' }),
-        h('button', { class: 'btn', onclick: () => { S.view = 'weekly'; S.week = wk; render(); } }, 'Open weekly meeting →'))),
-    card(`${monthLabel(m, true)} targets`,
-      monthT.length ? h('div', {}, monthT.map(r => h('div', { class: 'mini' }, h('span', {}, r.title), statusPill(r.status)))) : h('p', { class: 'sub' }, 'No monthly targets set yet.'),
-      h('div', { class: 'row mt' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: () => { S.view = 'plan'; S.planTab = 'month'; S.month = m; render(); } }, 'Open month plan →'))),
-    card(`${quarterLabel(p, q)}`,
-      h('div', { class: 'kpis' }, h('div', { class: 'kpi' }, h('b', {}, qT.length), h('span', {}, 'quarter targets')), h('div', { class: 'kpi' }, h('b', {}, qDone), h('span', {}, 'done')),
-        h('div', { class: 'kpi' }, h('b', {}, qT.filter(r => r.status === 'In progress').length), h('span', {}, 'in progress'))),
-      h('div', { class: 'row mt' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: () => { S.view = 'plan'; S.planTab = 'quarter'; S.quarter = q; render(); } }, 'Open quarter plan →'))));
-  const out = h('div', {}, h('h1', {}, `Hello ${me.name.split(' ')[0]} 👋`), h('div', { class: 'sub mb' }, `${dLabel(t)} ${t.slice(0, 4)} · ${p.name}`), g);
+  const dailyCard = card('Your daily sheet', missing.length ? `${missing.length} of the last 7 working days still empty` : 'All caught up — nice! 🎯',
+    h('button', { class: 'btn pri sm', onclick: go('daily', { dailyMember: me.id, dailyMonth: monthOf(addDays(t, -1)) }) }, 'Fill yesterday'),
+    h('div', { class: 'days' }, recent.map(d => { const r = dmap.get(d), ok = dayFilled(me.id, d, dmap), lv = r && r.dayType === 'Leave';
+      return h('button', { class: 'day ' + (lv ? 'lv' : ok ? 'ok' : 'miss'), title: dLabel(d) + (lv ? ' · Leave' : ok ? ' · filled' : ' · not filled'), onclick: go('daily', { dailyMember: me.id, dailyMonth: monthOf(d) }) },
+        h('span', { class: 'dn' }, DN[parse(d).getDay()]), h('b', {}, +d.slice(8)), h('i', {}, lv ? '🌴' : ok ? '✓' : '•')); })),
+    (() => { const last = rows('daily', r => r.memberId === me.id && r.activities).sort((a, b) => b.date.localeCompare(a.date))[0];
+      return last ? h('div', { class: 'lastlog' }, h('span', { class: 'small muted' }, 'Last entry · ' + dLabel(last.date)), h('div', { class: 'clamp' }, last.activities)) : ''; })());
+
+  const weekCard = card('My tasks this week', weekRange(wk),
+    h('button', { class: 'btn sm', onclick: go('weekly', { week: wk }) }, 'Weekly meeting →'),
+    myWeek.length ? listRows(myWeek) : h('div', { class: 'hempty' }, allWeek.length ? `No tasks with your name yet — ${allWeek.length} team task(s) planned.` : 'Week not planned yet. Add your commitments in the weekly meeting.'));
+
+  const monthCard = card(`${MNF[+m.slice(5) - 1]} targets`, monthT.length ? `${done(monthT)} of ${monthT.length} done` : 'Monthly plan',
+    h('button', { class: 'btn sm', onclick: go('plan', { planTab: 'month', month: m }) }, 'Month plan →'),
+    monthT.length ? [h('div', { class: 'bar big' }, h('i', { style: `width:${pctM}%` })), listRows(monthT, { max: 6, meta: r => csv(r.ownerIds).filter(x => x !== '*').map(id => avatar(id, 'xs')) })]
+      : h('div', { class: 'hempty' }, 'No monthly targets yet.'));
+
+  const qCard = card(quarterLabel(p, q), qT.length ? `${done(qT)} of ${qT.length} quarter targets done` : 'Quarter plan',
+    h('button', { class: 'btn sm', onclick: go('plan', { planTab: 'quarter', quarter: q }) }, 'Quarter plan →'),
+    qT.length ? h('div', { class: 'qwrap' }, ring(pctQ, 'var(--purple)'), h('div', { class: 'qcols' }, listRows(qT, { max: 8 })))
+      : h('div', { class: 'hempty' }, 'No quarter targets yet.'));
+
+  qCard.classList.add('span-all');
+  const out = h('div', {}, hero, h('div', { class: 'homegrid mt' }, dailyCard, weekCard, monthCard, qCard));
+
   if (isAdmin()) {
-    const team = projMembers(p).filter(x => x.active !== 'no');
+    const team = projMembers(p).filter(x => x.active !== 'no' && x.id !== me.id);
     const y = (() => { let d = addDays(t, -1), n = 0; while (isOff(d) && n++ < 30) d = addDays(d, -1); return d; })();
-    const all = new Map(rows('daily', r => r.date === y).map(r => [r.memberId, r]));
     const lastWk = addDays(wk, -7);
     const lw = rows('weeks', r => r.projectId === p.id && r.weekStart === lastWk);
     const notUpd = lw.filter(r => ['Planned', 'Not updated', ''].includes(r.status || '')).length;
-    out.append(h('div', { class: 'card mt' }, h('h2', {}, 'Team at a glance'),
-      h('div', { class: 'grid g2' },
-        h('div', {}, h('h3', {}, `Daily sheets for ${dLabel(y)}`),
-          team.map(x => { const r = all.get(x.id); const ok = r && (r.dayType !== 'Working' || r.activities); return h('div', { class: 'mini' }, h('span', {}, x.name, h('span', { class: 'small muted' }, ' · ' + (x.location || ''))), ok ? statusPill(r.dayType === 'Working' ? 'Done' : r.dayType) : h('span', { class: 'pill ' + stc('Not done') }, 'not filled')); })),
-        h('div', {}, h('h3', {}, `Last week (${weekRange(lastWk)})`),
-          h('div', { class: 'kpis' }, h('div', { class: 'kpi' }, h('b', {}, lw.length), h('span', {}, 'tasks')), h('div', { class: 'kpi' }, h('b', {}, lw.filter(r => r.status === 'Done').length), h('span', {}, 'done')),
-            h('div', { class: 'kpi' }, h('b', {}, notUpd), h('span', {}, 'not reviewed'))),
-          h('p', { class: 'sub' }, notUpd ? 'Some tasks from last week still need a status — review them in the weekly meeting.' : 'Last week is fully reviewed.')))));
+    out.append(h('div', { class: 'card mt' },
+      h('div', { class: 'hhead' }, h('div', {}, h('h2', {}, 'Team at a glance'), h('div', { class: 'sub' }, `Daily sheet for ${dLabel(y)} · last week ${weekRange(lastWk)}: ${done(lw)}/${lw.length} done` + (notUpd ? ` · ${notUpd} not reviewed` : ''))),
+        h('button', { class: 'btn sm', onclick: go('perf') }, 'Performance →')),
+      h('div', { class: 'teamgrid' }, team.map(x => {
+        const r = rows('daily', z => z.memberId === x.id && z.date === y)[0];
+        const ok = r && (r.dayType !== 'Working' || r.activities);
+        const mine = lw.filter(z => csv(z.ownerIds).includes(x.id));
+        const st = streakFor(x.id);
+        return h('div', { class: 'tm', style: '--mc:' + memberColor(x.id), onclick: go('daily', { dailyMember: x.id, dailyMonth: monthOf(y) }), title: 'Open daily sheet' },
+          avatar(x.id), h('div', { class: 'tmi' }, h('b', {}, x.name), h('span', {}, x.location || '')),
+          h('div', { class: 'tms' }, ok ? h('span', { class: 'dtchip ' + dtc(r.dayType) }, r.dayType === 'Working' ? '✓ logged' : DAY_ICON[r.dayType] + ' ' + r.dayType) : h('span', { class: 'dtchip miss' }, 'not filled'),
+            h('span', { class: 'small muted' }, `${done(mine)}/${mine.length} tasks · ${st ? '🔥' + st : '—'}`)));
+      }))));
   }
   return out;
 }
@@ -1084,9 +1232,9 @@ function taskCard(r, p, reviewMode) {
   const rem = h('textarea', { rows: 1, placeholder: 'Remarks / decisions' }, r.remarks || '');
   rem.onchange = () => save({ remarks: rem.value });
   const mt = r.monthId && D.months.get(r.monthId);
-  return h('div', { class: 'task' + (csv(r.ownerIds).includes(S.me.id) ? ' mine' : '') },
+  return h('div', { class: 'task' + (csv(r.ownerIds).includes(S.me.id) ? ' mine' : ''), style: '--mc:' + memberColor(csv(r.ownerIds)[0] || '*') },
     h('div', { class: 'head' }, h('div', { class: 't' }, r.title),
-      mark, statusSelect(WEEK_STATUS, r.status, v => save({ status: v })),
+      mark, statusSelect(WEEK_STATUS, r.status, v => { save({ status: v }); if (v === 'Done') cheer(); }),
       h('button', { class: 'btn sm ghost', title: 'Edit task', onclick: () => editTask(r, p) }, '✎'),
       canDel ? h('button', { class: 'btn sm ghost danger', title: 'Delete', onclick: () => confirmDelete('weeks', r) }, '🗑') : ''),
     h('div', { class: 'meta small muted', style: 'margin-top:3px' }, owners(r.ownerIds), r.expected ? ' · Expected: ' + r.expected : '', mt ? h('span', {}, ' · ↳ ', mt.title.slice(0, 60)) : ''),
@@ -1167,19 +1315,21 @@ function dailyView() {
     const r = map.get(d) || {};
     const def = dayDefault(d), hols = holidaysOn(d);
     const mark = savedMark();
-    const type = h('select', { disabled: !mine }, DAY_TYPES.map(x => h('option', { value: x, selected: x === (r.dayType || def) }, x)));
+    const type = h('select', { disabled: !mine, class: 'daytype ' + dtc(r.dayType || def) }, DAY_TYPES.map(x => h('option', { value: x, class: dtc(x), selected: x === (r.dayType || def) }, (DAY_ICON[x] || '') + ' ' + x)));
     const act = h('textarea', { rows: 1, disabled: !mine, placeholder: mine ? 'What did you do?' : '' }, r.activities || '');
     const rem = h('textarea', { rows: 1, disabled: !mine, placeholder: mine ? 'Remarks / notes for yourself' : '' }, r.remarks || '');
     const save = () => autosave(mark, () => saveRow('daily', { memberId: mid, date: d, projectId: r.projectId || p.id, dayType: type.value, activities: act.value, remarks: rem.value }).then(x => Object.assign(r, x)));
-    type.onchange = save; act.onchange = save; rem.onchange = save;
-    const cls = [isOff(d) ? 'we' : '', d === t ? 'today' : '', d === addDays(t, -1) ? 'yday' : ''].join(' ');
+    type.onchange = () => { type.className = 'daytype ' + dtc(type.value); type.closest('tr').className = rowCls(type.value); save(); }; act.onchange = save; rem.onchange = save;
+    const rowCls = v => [dtc(v), d === t ? 'today' : '', d === addDays(t, -1) ? 'yday' : ''].join(' ');
+    const cls = rowCls(r.dayType || def);
     tb.append(h('tr', { class: cls, id: 'd-' + d }, h('td', { class: 'date' }, dLabel(d), hols.map(x => h('div', { class: 'holtag ' + (x.type === 'Restricted' ? 'rh' : '') }, (x.type === 'Restricted' ? 'RH · ' : '🎉 ') + x.name)), h('div', {}, mark)), h('td', { class: 'dt' }, type), h('td', {}, act), h('td', {}, rem)));
   });
   const out = h('div', {},
     h('div', { class: 'row between mb' },
-      h('div', {}, h('h1', {}, mine ? 'My daily sheet' : `${who.name}’s daily sheet`), h('div', { class: 'sub' }, mine ? 'Fill in what you did after the day (e.g. today, fill yesterday). Saves automatically.' : 'Read-only — daily sheets are filled by each person.')),
+      h('div', {}, h('h1', { class: 'row', style: 'gap:8px' }, avatar(who.id), mine ? 'My daily sheet' : `${who.name}’s daily sheet`), h('div', { class: 'sub' }, mine ? 'Fill in what you did after the day (e.g. today, fill yesterday). Saves automatically.' : 'Read-only — daily sheets are filled by each person.')),
       h('div', { class: 'row' }, memberSel, periodNav(monthLabel(m, true), () => { S.dailyMonth = addMonths(m, -1); render(); }, () => { S.dailyMonth = addMonths(m, 1); render(); }))),
-    h('div', { class: 'kpis mb' }, h('div', { class: 'kpi' }, h('b', {}, `${logged}/${wd}`), h('span', {}, 'working days logged')), h('div', { class: 'kpi' }, h('b', {}, leave), h('span', {}, 'leave days'))),
+    h('div', { class: 'row between mb' }, h('div', { class: 'kpis' }, h('div', { class: 'kpi' }, h('b', {}, `${logged}/${wd}`), h('span', {}, 'working days logged')), h('div', { class: 'kpi' }, h('b', {}, leave), h('span', {}, 'leave days'))),
+      h('div', { class: 'row small', style: 'gap:5px' }, DAY_TYPES.map(x => h('span', { class: 'dtchip ' + dtc(x) }, DAY_ICON[x] + ' ' + x)))),
     h('table', { class: 't dailytbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Day'), h('th', {}, 'Activities'), h('th', {}, 'Remarks'))), tb));
   setTimeout(() => { const y = document.getElementById('d-' + addDays(t, -1)); if (y && monthOf(addDays(t, -1)) === m && mine) y.scrollIntoView({ block: 'center' }); }, 50);
   return out;
@@ -1385,7 +1535,7 @@ function perfView() {
   const tbl = h('table', { class: 't perf' },
     h('thead', {}, h('tr', {}, ['Member', 'Location', 'Weekly tasks', 'Done', 'Partial', 'Not done / deferred', 'Not reviewed', 'Completion', '', 'Monthly targets done', 'Daily sheet filled', '', 'Leave days', 'Logged on time', ''].map(x => h('th', {}, x)))),
     h('tbody', {}, ms.map(({ m, s }) => h('tr', {},
-      h('td', { class: 'name' }, m.name, m.active === 'no' ? h('span', { class: 'small muted' }, ' (inactive)') : ''), h('td', {}, m.location || ''),
+      h('td', { class: 'name' }, h('span', { class: 'who' }, avatar(m.id, 'sm'), m.name), m.active === 'no' ? h('span', { class: 'small muted' }, ' (inactive)') : ''), h('td', {}, m.location || ''),
       h('td', {}, s.c.total), h('td', {}, s.c.Done), h('td', {}, s.c.Partial), h('td', {}, s.c['Not done'] + s.c.Deferred), h('td', {}, s.c.unreviewed),
       h('td', { class: 'b' }, pct(s.completion)), h('td', { style: 'width:90px' }, bar(s.completion)),
       h('td', {}, s.targets ? `${s.targetsDone}/${s.targets}` : '—'),
@@ -1453,7 +1603,7 @@ function teamAdmin() {
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 't' },
       h('thead', {}, h('tr', {}, ['Name', 'Username', 'Location', 'Role', 'Projects', 'Login', 'Last sign-in', ''].map(x => h('th', {}, x)))),
       h('tbody', {}, ms.map(m => h('tr', { style: m.active === 'no' ? 'opacity:.55' : '' },
-        h('td', { class: 'b' }, m.name, m.active === 'no' ? ' (inactive)' : ''), h('td', {}, m.username), h('td', {}, m.location || ''),
+        h('td', { class: 'b' }, h('span', { class: 'who' }, avatar(m.id, 'sm'), m.name), m.active === 'no' ? ' (inactive)' : ''), h('td', {}, m.username), h('td', {}, m.location || ''),
         h('td', {}, m.role === 'admin' ? 'Team lead' : 'Member'), h('td', {}, memberProjects(m.id).map(p => h('span', { class: 'owner' }, p.code))),
         h('td', {}, m.hasPassword === 'yes' ? (m.mustChange === 'yes' ? h('span', { class: 'pill st-Partial' }, 'first password') : h('span', { class: 'pill st-Done' }, 'active')) : h('span', { class: 'pill ' + stc('Not done') }, 'no password')),
         h('td', { class: 'small' }, m.lastLogin ? new Date(m.lastLogin).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—'),
