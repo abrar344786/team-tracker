@@ -1202,7 +1202,10 @@ function weeklyView() {
   const last = rows('weeks', r => r.projectId === p.id && r.weekStart === lw).sort(byTitle);
   const cur = rows('weeks', r => r.projectId === p.id && r.weekStart === w).sort(byTitle);
   const cnt = s => last.filter(r => r.status === s).length;
-  const openLast = last.filter(r => ['Partial', 'Not done', 'Deferred', 'In progress', 'Planned'].includes(r.status));
+  const OPEN = ['Partial', 'Not done', 'Deferred', 'In progress', 'Planned', 'Not updated'];
+  const openLast = last.filter(r => OPEN.includes(r.status));
+  const openNow = () => rows('weeks', r => r.projectId === p.id && r.weekStart === lw && OPEN.includes(r.status)).sort(byTitle);   // fresh at click time
+  const carryNow = fn => () => { const l = openNow(); if (!l.length) return toast('Nothing unfinished left from last week'); fn(l); };
   const head = h('div', { class: 'row between mb' },
     h('div', {}, h('h1', {}, 'Weekly meeting · ' + p.code), h('div', { class: 'sub' }, 'First review last week’s commitments, then plan this week.')),
     h('div', { class: 'row' },
@@ -1213,7 +1216,9 @@ function weeklyView() {
     h('div', { class: 'row between' }, h('h2', {}, `1 · Review last week (${weekRange(lw)})`)),
     h('div', { class: 'kpis mb' }, [['Done', cnt('Done')], ['Partial', cnt('Partial')], ['Not done', cnt('Not done')], ['Deferred', cnt('Deferred')], ['Not reviewed', last.filter(r => ['Planned', 'Not updated', ''].includes(r.status || '')).length]].map(([l, n]) => h('div', { class: 'kpi' }, h('b', {}, n), h('span', {}, l)))),
     last.filter(filt).length ? last.filter(filt).map(r => taskCard(r, p, true)) : h('div', { class: 'empty' }, 'Nothing was planned for last week.'),
-    openLast.length ? h('button', { class: 'btn', onclick: () => carryForward(p, openLast, w) }, `↪ Carry ${openLast.length} unfinished task(s) to this week`) : '');
+    openLast.length ? h('div', { class: 'row' },
+      h('button', { class: 'btn', onclick: carryNow(l => carryForward(p, l, w)) }, `↪ Carry ${openLast.length} unfinished task(s) to this week`),
+      h('button', { class: 'btn', onclick: carryNow(l => carryToWeekModal(p, l, addDays(w, 7))) }, '📅 Carry to another week…')) : '');
   const plan = h('div', { class: 'card' },
     h('h2', {}, `2 · Plan this week (${weekRange(w)})`),
     weekHolidays(w),
@@ -1234,7 +1239,8 @@ function taskCard(r, p, reviewMode) {
   const mt = r.monthId && D.months.get(r.monthId);
   return h('div', { class: 'task' + (csv(r.ownerIds).includes(S.me.id) ? ' mine' : ''), style: '--mc:' + memberColor(csv(r.ownerIds)[0] || '*') },
     h('div', { class: 'head' }, h('div', { class: 't' }, r.title),
-      mark, statusSelect(WEEK_STATUS, r.status, v => { save({ status: v }); if (v === 'Done') cheer(); }),
+      mark, statusSelect(WEEK_STATUS, r.status, v => { save({ status: v }).then(() => { if (!document.querySelector('.ov')) render(); }); if (v === 'Done') cheer(); }),
+      reviewMode && r.status !== 'Done' && r.status !== 'Dropped' ? h('button', { class: 'btn sm ghost', title: 'Carry this task to a week…', onclick: () => carryToWeekModal(p, [D.weeks.get(r.id) || r], addDays(r.weekStart, 14)) }, '↪') : '',
       h('button', { class: 'btn sm ghost', title: 'Edit task', onclick: () => editTask(r, p) }, '✎'),
       canDel ? h('button', { class: 'btn sm ghost danger', title: 'Delete', onclick: () => confirmDelete('weeks', r) }, '🗑') : ''),
     h('div', { class: 'meta small muted', style: 'margin-top:3px' }, owners(r.ownerIds), r.expected ? ' · Expected: ' + r.expected : '', mt ? h('span', {}, ' · ↳ ', mt.title.slice(0, 60)) : ''),
@@ -1279,14 +1285,60 @@ function editTask(r, p) {
     await saveRow('weeks', Object.assign({ id: r.id }, v)); toast('Saved');
   });
 }
-async function carryForward(p, list, w) {
+async function carryTasks(p, list, w, markDeferred) {
   const existing = new Set(rows('weeks', r => r.projectId === p.id && r.weekStart === w).map(r => r.title.trim().toLowerCase()));
-  const todo = list.filter(r => !existing.has(r.title.trim().toLowerCase()));
-  if (!todo.length) return toast('Those tasks are already in this week');
+  const todo = list.filter(r => r.weekStart !== w && !existing.has(r.title.trim().toLowerCase()));
+  for (const r of todo) {
+    await saveRow('weeks', { projectId: p.id, weekStart: w, title: r.title, ownerIds: r.ownerIds, expected: r.expected, monthId: r.monthId, status: 'Planned', remarks: `Carried from week of ${dShort(r.weekStart)}` });
+    if (markDeferred && r.status !== 'Deferred') {
+      const note = `Moved to week of ${dShort(w)}`;
+      await saveRow('weeks', { id: r.id, status: 'Deferred', remarks: r.remarks ? r.remarks + '\n' + note : note });
+    }
+  }
+  return todo.length;
+}
+async function carryForward(p, list, w) {
   try {
-    for (const r of todo) await saveRow('weeks', { projectId: p.id, weekStart: w, title: r.title, ownerIds: r.ownerIds, expected: r.expected, monthId: r.monthId, status: 'Planned', remarks: `Carried from week of ${dShort(r.weekStart)}` });
-    toast(`${todo.length} task(s) carried forward`); render();
+    const n = await carryTasks(p, list, w, false);
+    if (!n) return toast('Those tasks are already in this week');
+    toast(`${n} task(s) carried forward`); render();
   } catch (e) { toast(e.message, true); }
+}
+function carryToWeekModal(p, list, suggested) {
+  let target = mondayOf(suggested);
+  const src = list[0].weekStart;
+  const date = h('input', { type: 'date', value: target, style: 'width:auto' });
+  const label = h('b', {});
+  const quick = h('div', { class: 'row', style: 'gap:4px' });
+  const boxes = h('div', {});
+  const defer = h('input', { type: 'checkbox' });
+  const paint = () => {
+    label.textContent = `Week of ${dLabel(target)} ${target.slice(0, 4)} (${weekRange(target)})`;
+    quick.innerHTML = '';
+    [1, 2, 3, 4].forEach(k => { const wk = addDays(mondayOf(today()), 7 * k); quick.append(h('button', { type: 'button', class: 'ochip' + (wk === target ? ' on' : ''), onclick: () => { target = wk; date.value = wk; paint(); } }, k === 1 ? 'Next week' : `In ${k} weeks`)); });
+    const there = new Set(rows('weeks', r => r.projectId === p.id && r.weekStart === target).map(r => r.title.trim().toLowerCase()));
+    boxes.innerHTML = '';
+    list.forEach(r => {
+      const dup = there.has(r.title.trim().toLowerCase()) || r.weekStart === target;
+      boxes.append(h('label', { class: 'mini', style: 'cursor:pointer;align-items:flex-start' },
+        h('span', { style: 'flex:1' }, h('input', { type: 'checkbox', value: r.id, checked: !dup, disabled: dup }), ' ', r.title.split('\n')[0],
+          dup ? h('span', { class: 'small muted' }, r.weekStart === target ? ' (that is its own week)' : ' (already in that week)') : ''),
+        h('span', {}, owners(r.ownerIds), statusPill(r.status))));
+    });
+  };
+  date.onchange = () => { if (date.value) { target = mondayOf(date.value); date.value = target; paint(); } };
+  paint();
+  modal(list.length === 1 ? 'Carry task to a week' : 'Carry unfinished tasks to a week', [
+    h('label', { class: 'f' }, h('span', {}, 'Target week (any date — it snaps to that week’s Monday)'), h('div', { class: 'row' }, date, quick)),
+    h('div', { class: 'sub mb' }, label),
+    h('div', { class: 'small muted', style: 'margin-bottom:4px' }, 'Tasks to carry'), boxes,
+    h('label', { class: 'row small mt', style: 'gap:6px;cursor:pointer' }, defer, `Also mark the original task(s) in the week of ${dShort(src)} as “Deferred”`)
+  ], async () => {
+    const ids = [...boxes.querySelectorAll('input:checked')].map(i => i.value);
+    if (!ids.length) throw new Error('Tick at least one task');
+    const n = await carryTasks(p, list.filter(r => ids.includes(r.id)), target, defer.checked);
+    toast(n ? `${n} task(s) carried to the week of ${dShort(target)}` : 'Those tasks are already in that week');
+  }, { okText: 'Carry tasks', wide: true });
 }
 function meetingNotes(p, w) {
   const id = p.id + '_' + w, n = D.weekNotes.get(id) || {};
