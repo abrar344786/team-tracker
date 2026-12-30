@@ -1240,7 +1240,7 @@ function taskCard(r, p, reviewMode) {
   return h('div', { class: 'task' + (csv(r.ownerIds).includes(S.me.id) ? ' mine' : ''), style: '--mc:' + memberColor(csv(r.ownerIds)[0] || '*') },
     h('div', { class: 'head' }, h('div', { class: 't' }, r.title),
       mark, statusSelect(WEEK_STATUS, r.status, v => { save({ status: v }).then(() => { if (!document.querySelector('.ov')) render(); }); if (v === 'Done') cheer(); }),
-      reviewMode && r.status !== 'Done' && r.status !== 'Dropped' ? h('button', { class: 'btn sm ghost', title: 'Carry this task to a week…', onclick: () => carryToWeekModal(p, [D.weeks.get(r.id) || r], addDays(r.weekStart, 14)) }, '↪') : '',
+      r.status !== 'Done' && r.status !== 'Dropped' ? h('button', { class: 'btn sm ghost', title: 'Carry this task to a week…', onclick: () => { const nxt = addDays(r.weekStart, 7), cur = mondayOf(today()); carryToWeekModal(p, [D.weeks.get(r.id) || r], nxt > cur ? nxt : cur); } }, '↪') : '',
       h('button', { class: 'btn sm ghost', title: 'Edit task', onclick: () => editTask(r, p) }, '✎'),
       canDel ? h('button', { class: 'btn sm ghost danger', title: 'Delete', onclick: () => confirmDelete('weeks', r) }, '🗑') : ''),
     h('div', { class: 'meta small muted', style: 'margin-top:3px' }, owners(r.ownerIds), r.expected ? ' · Expected: ' + r.expected : '', mt ? h('span', {}, ' · ↳ ', mt.title.slice(0, 60)) : ''),
