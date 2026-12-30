@@ -153,6 +153,14 @@ table.t td.dt select{padding:3px 5px}
 }
 .perf td,.perf th{white-space:nowrap}
 .perf td.name{font-weight:600}
+/* ---- devices: severity + extra statuses ---- */
+.sev-critical{color:#b91c1c} .sev-high{color:#ea580c} .sev-medium{color:#d97706} .sev-low{color:#2563eb} .sev-info{color:#64748b}
+.sevpill{display:inline-block;border-radius:999px;padding:0 9px;font-size:11.5px;font-weight:700;color:#fff;line-height:1.7}
+.sevpill.sev-critical{background:#b91c1c} .sevpill.sev-high{background:#ea580c} .sevpill.sev-medium{background:#d97706} .sevpill.sev-low{background:#2563eb} .sevpill.sev-info{background:#64748b}
+.sevdot{display:inline-flex;min-width:17px;height:17px;padding:0 4px;align-items:center;justify-content:center;border-radius:9px;color:#fff;font-size:10px;font-weight:700}
+.sevdot.sev-critical{background:#b91c1c} .sevdot.sev-high{background:#ea580c} .sevdot.sev-medium{background:#d97706} .sevdot.sev-low{background:#2563eb} .sevdot.sev-info{background:#64748b}
+.st-Complete,.st-Fixed{background:var(--p-green-bg);color:var(--ok)} .st-Blocked,.st-Open{background:var(--p-red-bg);color:var(--bad)}
+.st-In-progress{background:var(--p-blue-bg);color:var(--p-blue)}
 /* ---- holiday calendar ---- */
 .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .mm{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 8px}
@@ -292,13 +300,18 @@ var TABLES = {
   weekNotes: ['id', 'projectId', 'weekStart', 'attendees', 'notes', 'decisions'].concat(AUDIT),
   daily:     ['id', 'memberId', 'date', 'projectId', 'dayType', 'activities', 'remarks'].concat(AUDIT),
   holidays:  ['id', 'date', 'name', 'type', 'notes'].concat(AUDIT),
+  devices:        ['id', 'projectId', 'name', 'vendor', 'model', 'mcu', 'firmwareSource', 'status', 'ownerIds', 'remarks'].concat(AUDIT),
+  deviceSections: ['id', 'projectId', 'deviceId', 'aspect', 'sectionKey', 'title', 'content', 'status', 'ownerIds'].concat(AUDIT),
+  findings:       ['id', 'projectId', 'deviceId', 'aspect', 'severity', 'title', 'detail', 'recommendation', 'status', 'ownerIds'].concat(AUDIT),
   sessions:  ['id', 'memberId', 'expires', 'createdAt']
 };
-var DATA_TABLES = ['projects', 'goals', 'quarters', 'months', 'weeks', 'weekNotes', 'daily', 'holidays'];
+var DATA_TABLES = ['projects', 'goals', 'quarters', 'months', 'weeks', 'weekNotes', 'daily', 'holidays', 'devices', 'deviceSections', 'findings'];
 var HOLIDAY_TYPES = ['Compulsory', 'Additional', 'Declared', 'Restricted'];
 var PLAN_TABLES = ['goals', 'quarters', 'months'];
 var SESSION_DAYS = 30;
 var MAX_TEXT = 8000;
+var LONG_TEXT = 45000;   // report write-ups (a Google Sheets cell holds up to 50,000 characters)
+var LONG_FIELDS = { deviceSections: ['content'], findings: ['detail', 'recommendation'] };
 
 function makeCore(env) {
   var store = env.store;
@@ -313,8 +326,9 @@ function makeCore(env) {
   }
   function clean(table, row) {
     var out = {};
+    var long = LONG_FIELDS[table] || [];
     TABLES[table].forEach(function (h) {
-      if (row[h] !== undefined && row[h] !== null) out[h] = String(row[h]).slice(0, MAX_TEXT);
+      if (row[h] !== undefined && row[h] !== null) out[h] = String(row[h]).slice(0, long.indexOf(h) >= 0 ? LONG_TEXT : MAX_TEXT);
     });
     return out;
   }
@@ -377,6 +391,9 @@ function makeCore(env) {
       need(new Date(r.weekStart + 'T00:00:00Z').getUTCDay() === 1, 'Week must start on a Monday');
     }
     if (table === 'daily') need(RX.date.test(r.date || ''), 'Date is required');
+    if (table === 'devices') need(String(r.name || '').trim(), 'Device name is required');
+    if (table === 'deviceSections') need(r.deviceId && r.sectionKey, 'Section needs a device and a section key');
+    if (table === 'findings') need(r.deviceId && String(r.title || '').trim(), 'A finding needs a device and a title');
     if (table === 'holidays') {
       need(RX.date.test(r.date || '') && String(r.name || '').trim(), 'Holiday date and name are required');
       need(HOLIDAY_TYPES.indexOf(r.type) >= 0, 'Holiday type must be one of ' + HOLIDAY_TYPES.join(', '));
@@ -392,6 +409,7 @@ function makeCore(env) {
     var incoming = clean(table, input || {});
     var base = input && input._base;
     if (table === 'weekNotes') incoming.id = incoming.projectId + '_' + incoming.weekStart;
+    if (table === 'deviceSections' && incoming.deviceId && incoming.sectionKey) incoming.id = incoming.deviceId + '_' + incoming.sectionKey;
     if (table === 'daily') {
       if (!isAdmin(me) || !incoming.memberId) incoming.memberId = me.id;
       incoming.id = incoming.memberId + '_' + incoming.date;
@@ -445,6 +463,23 @@ function makeCore(env) {
       row = existing ? Object.assign({}, existing, incoming) : incoming;
       row.deleted = '';
       if (!row.projectId) { var vp = visibleProjectIds(me); row.projectId = vp[0] || ''; }
+    } else if (table === 'devices') {
+      if (existing) need(inProject(me, project(existing.projectId)), 'Not your project');
+      row = existing ? Object.assign({}, existing, incoming) : incoming;
+      need(inProject(me, project(row.projectId)), 'Only members of the project can add devices');
+      row.ownerIds = csv(row.ownerIds).join(',');
+    } else if (table === 'deviceSections' || table === 'findings') {
+      if (existing) {                                  // an existing entry stays with its own device and project
+        need(inProject(me, project(existing.projectId)), 'Not your project');
+        need(!incoming.deviceId || incoming.deviceId === existing.deviceId, 'This entry belongs to another device');
+        incoming.deviceId = existing.deviceId;
+      }
+      var dev = byId('devices', incoming.deviceId);
+      need(dev && live(dev), 'Unknown device');
+      need(inProject(me, project(dev.projectId)), 'Not your project');
+      incoming.projectId = dev.projectId;
+      row = existing ? Object.assign({}, existing, incoming) : incoming;
+      if (table === 'findings') row.ownerIds = csv(row.ownerIds).join(',');
     }
     if (!row.id) row.id = table.slice(0, 1) + '-' + env.uuid().slice(0, 12);
     if (table !== 'members') validate(table, row);
@@ -462,6 +497,8 @@ function makeCore(env) {
     var ok = isAdmin(me);
     if (!ok && table === 'weeks') ok = row.createdBy === me.id && inProject(me, project(row.projectId));
     if (!ok && table === 'daily') ok = row.memberId === me.id;
+    if (!ok && table === 'devices') ok = row.createdBy === me.id && inProject(me, project(row.projectId));
+    if (!ok && (table === 'deviceSections' || table === 'findings')) ok = inProject(me, project(row.projectId));
     need(ok, 'You do not have permission to delete this');
     if (table === 'members') need(row.id !== me.id, 'You cannot delete yourself');
     row = Object.assign({}, row, { deleted: 'yes', updatedAt: env.now(), updatedBy: me.id });
@@ -477,7 +514,7 @@ function makeCore(env) {
     out.me = publicMember(me);
     out.members = store.all('members').filter(changed).map(publicMember);
     out.projects = store.all('projects').filter(function (p) { return changed(p) && (isAdmin(me) || pids.indexOf(p.id) >= 0); });
-    ['goals', 'quarters', 'months', 'weeks', 'weekNotes'].forEach(function (t) {
+    ['goals', 'quarters', 'months', 'weeks', 'weekNotes', 'devices', 'deviceSections', 'findings'].forEach(function (t) {
       out[t] = store.all(t).filter(function (r) { return changed(r) && pids.indexOf(r.projectId) >= 0; });
     });
     out.daily = store.all('daily').filter(function (r) { return changed(r) && (isAdmin(me) || r.memberId === me.id); });
@@ -571,7 +608,7 @@ function makeCore(env) {
 const BUILTIN_HOLIDAYS = [{"id": "hol-2026-01-14-makar-sankranti", "date": "2026-01-14", "name": "Makar Sankranti", "type": "Additional", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-26-republic-day", "date": "2026-01-26", "name": "Republic Day", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-04-holi", "date": "2026-03-04", "name": "Holi", "type": "Additional", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-21-eid-ul-fitr", "date": "2026-03-21", "name": "Eid ul Fitr", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-31-mahavir-jayanti", "date": "2026-03-31", "name": "Mahavir Jayanti", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-03-good-friday", "date": "2026-04-03", "name": "Good Friday", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-14-birthday-of-dr-b-r-ambedkar", "date": "2026-04-14", "name": "Birthday of Dr. B. R. Ambedkar", "type": "Declared", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-05-01-buddha-purnima", "date": "2026-05-01", "name": "Buddha Purnima", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-05-28-eid-uz-zuha-bakrid", "date": "2026-05-28", "name": "Eid uz Zuha (Bakrid)", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-06-26-muhararm", "date": "2026-06-26", "name": "Muhararm", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-08-15-independence-day", "date": "2026-08-15", "name": "Independence Day", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-08-26-eid-e-milad", "date": "2026-08-26", "name": "Eid-E-Milad", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-09-14-ganesh-chaturthi-vinayak-chaturthi", "date": "2026-09-14", "name": "Ganesh Chaturthi/ Vinayak Chaturthi", "type": "Additional", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-02-mahatma-gandhi-jayanti", "date": "2026-10-02", "name": "Mahatma Gandhi Jayanti", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-20-dussehra-vijaya-dashmi", "date": "2026-10-20", "name": "Dussehra (Vijaya Dashmi)", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-08-diwali-deepavali", "date": "2026-11-08", "name": "Diwali (Deepavali)", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-24-guru-nanak-jayanti", "date": "2026-11-24", "name": "Guru Nanak Jayanti", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-12-25-christmas", "date": "2026-12-25", "name": "Christmas", "type": "Compulsory", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-01-new-year", "date": "2026-01-01", "name": "New Year", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-03-hazarat-alis-birthday", "date": "2026-01-03", "name": "Hazarat Alis Birthday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-01-23-basant-panchami", "date": "2026-01-23", "name": "Basant Panchami", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-01-guru-ravi-das-birthday", "date": "2026-02-01", "name": "Guru Ravi Das Birthday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-12-swami-dayananda-saraswati-jayanti", "date": "2026-02-12", "name": "Swami Dayananda Saraswati Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-15-maha-shivratri", "date": "2026-02-15", "name": "Maha Shivratri", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-02-19-shivaji-jayanti", "date": "2026-02-19", "name": "Shivaji Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-03-holika-dahan", "date": "2026-03-03", "name": "Holika Dahan", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-19-chaitra-sukladi-gudi-padava-ugadi-cheti-", "date": "2026-03-19", "name": "Chaitra Sukladi/ Gudi Padava/Ugadi/ Cheti Chand", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-03-20-jamat-ul-vida", "date": "2026-03-20", "name": "Jamat Ul Vida", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-05-easter-sunday", "date": "2026-04-05", "name": "Easter Sunday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-04-15-vaisakhadi-bahag-bihu", "date": "2026-04-15", "name": "Vaisakhadi/ Bahag Bihu", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-05-09-guru-rabindranaths-jayanti", "date": "2026-05-09", "name": "Guru Rabindranaths Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-07-16-rath-yatra", "date": "2026-07-16", "name": "Rath Yatra", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-08-28-raksha-bandhan", "date": "2026-08-28", "name": "Raksha Bandhan", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-18-dussehra-saptami", "date": "2026-10-18", "name": "Dussehra Saptami", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-19-dussehra-mahashtami", "date": "2026-10-19", "name": "Dussehra Mahashtami", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-26-maharishi-valmiki-jayanti", "date": "2026-10-26", "name": "Maharishi Valmiki Jayanti", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-10-29-karaka-chaturthi-karwa-chouth", "date": "2026-10-29", "name": "Karaka Chaturthi (Karwa Chouth)", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-09-govardhan-puja", "date": "2026-11-09", "name": "Govardhan Puja", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-11-bhai-duj", "date": "2026-11-11", "name": "Bhai Duj", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-11-15-pratihar-shashthi-surya-shashthi-chhat-p", "date": "2026-11-15", "name": "Pratihar Shashthi / Surya Shashthi (Chhat Puja)", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-12-23-hazarat-alis-birthday", "date": "2026-12-23", "name": "Hazarat Alis Birthday", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2026-12-24-christmas-eve", "date": "2026-12-24", "name": "Christmas Eve", "type": "Restricted", "notes": "C-DAC holiday list 2026"}, {"id": "hol-2027-01-26-republic-day", "date": "2027-01-26", "name": "Republic Day", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-03-10-id-ul-fitr", "date": "2027-03-10", "name": "Id-ul-Fitr", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-03-26-good-friday", "date": "2027-03-26", "name": "Good Friday", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-04-19-mahavir-jayanti", "date": "2027-04-19", "name": "Mahavir Jayanti", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-05-17-id-ul-zuha-bakrid", "date": "2027-05-17", "name": "Id-ul-Zuha (Bakrid)", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-05-20-buddha-purnima", "date": "2027-05-20", "name": "Buddha Purnima", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-06-16-muharram", "date": "2027-06-16", "name": "Muharram", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-08-15-independence-day", "date": "2027-08-15", "name": "Independence Day", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-08-15-milad-un-nabi-id-e-milad", "date": "2027-08-15", "name": "Milad-un-Nabi / Id-e-Milad", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 · date may shift with moon sighting"}, {"id": "hol-2027-10-02-mahatma-gandhi-jayanti", "date": "2027-10-02", "name": "Mahatma Gandhi Jayanti", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-10-09-dussehra-vijaya-dashmi", "date": "2027-10-09", "name": "Dussehra (Vijaya Dashmi)", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-10-29-diwali-deepavali", "date": "2027-10-29", "name": "Diwali (Deepavali)", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-11-14-guru-nanak-jayanti", "date": "2027-11-14", "name": "Guru Nanak Jayanti", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-12-25-christmas", "date": "2027-12-25", "name": "Christmas", "type": "Compulsory", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026"}, {"id": "hol-2027-01-14-makar-sankranti", "date": "2027-01-14", "name": "Makar Sankranti", "type": "Additional", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-03-23-holi", "date": "2027-03-23", "name": "Holi", "type": "Additional", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-09-04-ganesh-chaturthi-vinayak-chaturthi", "date": "2027-09-04", "name": "Ganesh Chaturthi / Vinayak Chaturthi", "type": "Additional", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-04-14-birthday-of-dr-b-r-ambedkar", "date": "2027-04-14", "name": "Birthday of Dr. B. R. Ambedkar", "type": "Declared", "notes": "Provisional — same choice as C-DAC 2026; confirm when the C-DAC 2027 list is issued"}, {"id": "hol-2027-01-01-new-year", "date": "2027-01-01", "name": "New Year", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-01-15-pongal-guru-gobind-singh-s-birthday", "date": "2027-01-15", "name": "Pongal / Guru Gobind Singh's Birthday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-02-11-basant-panchami-sri-panchami", "date": "2027-02-11", "name": "Basant Panchami / Sri Panchami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-02-19-shivaji-jayanti", "date": "2027-02-19", "name": "Shivaji Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-02-20-guru-ravi-das-birthday", "date": "2027-02-20", "name": "Guru Ravi Das Birthday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-02-swami-dayananda-saraswati-jayanti", "date": "2027-03-02", "name": "Swami Dayananda Saraswati Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-05-jamat-ul-vida", "date": "2027-03-05", "name": "Jamat Ul Vida", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-06-maha-shivratri", "date": "2027-03-06", "name": "Maha Shivratri", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-22-holika-dahan", "date": "2027-03-22", "name": "Holika Dahan", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-03-28-easter-sunday", "date": "2027-03-28", "name": "Easter Sunday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-04-07-chaitra-sukladi-gudi-padava-ugadi-cheti-", "date": "2027-04-07", "name": "Chaitra Sukladi / Gudi Padava / Ugadi / Cheti Chand", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-04-14-vaisakhi-vishu-meshadi", "date": "2027-04-14", "name": "Vaisakhi / Vishu / Meshadi", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-04-15-vaisakhadi-bahag-bihu", "date": "2027-04-15", "name": "Vaisakhadi / Bahag Bihu", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-05-09-guru-rabindranath-s-jayanti", "date": "2027-05-09", "name": "Guru Rabindranath's Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-07-05-rath-yatra", "date": "2027-07-05", "name": "Rath Yatra", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-08-15-parsi-new-year-navroz", "date": "2027-08-15", "name": "Parsi New Year / Navroz", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-08-17-raksha-bandhan", "date": "2027-08-17", "name": "Raksha Bandhan", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-09-12-onam", "date": "2027-09-12", "name": "Onam", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-06-dussehra-saptami", "date": "2027-10-06", "name": "Dussehra Saptami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-07-dussehra-mahashtami", "date": "2027-10-07", "name": "Dussehra Mahashtami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-08-dussehra-mahanavami", "date": "2027-10-08", "name": "Dussehra Mahanavami", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-15-maharishi-valmiki-jayanti", "date": "2027-10-15", "name": "Maharishi Valmiki Jayanti", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-18-karaka-chaturthi-karwa-chouth", "date": "2027-10-18", "name": "Karaka Chaturthi (Karwa Chouth)", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-28-naraka-chaturdasi", "date": "2027-10-28", "name": "Naraka Chaturdasi", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-30-govardhan-puja", "date": "2027-10-30", "name": "Govardhan Puja", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-10-31-bhai-duj", "date": "2027-10-31", "name": "Bhai Duj", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-11-04-pratihar-shashthi-surya-shashthi-chhath-", "date": "2027-11-04", "name": "Pratihar Shashthi / Surya Shashthi (Chhath Puja)", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-11-24-guru-teg-bahadur-s-martyrdom-day", "date": "2027-11-24", "name": "Guru Teg Bahadur's Martyrdom Day", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-12-12-hazarat-ali-s-birthday", "date": "2027-12-12", "name": "Hazarat Ali's Birthday", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}, {"id": "hol-2027-12-24-christmas-eve", "date": "2027-12-24", "name": "Christmas Eve", "type": "Restricted", "notes": "DoPT O.M. 12/2/2023-JCA dt 16.07.2026 (Annexure II)"}];
 /* ===================== TEAM WORK TRACKER — APP ===================== */
 const DEMO = !CONFIG.API_URL;
-const TBL = ['members', 'projects', 'goals', 'quarters', 'months', 'weeks', 'weekNotes', 'daily', 'holidays'];
+const TBL = ['members', 'projects', 'goals', 'quarters', 'months', 'weeks', 'weekNotes', 'daily', 'holidays', 'devices', 'deviceSections', 'findings'];
 const HOL_TYPES = ['Compulsory', 'Additional', 'Declared', 'Restricted'];
 const WEEK_STATUS = ['Planned', 'In progress', 'Done', 'Partial', 'Not done', 'Deferred', 'Dropped'];
 const PLAN_STATUS = ['Not started', 'In progress', 'Done', 'Partial', 'Deferred', 'Dropped'];
@@ -674,6 +711,7 @@ const S = {
   token: LS.get('tt_token', ''), me: null, serverTime: '', view: 'home', project: LS.get('tt_project', ''),
   planTab: 'month', month: monthOf(today()), quarter: '', year: '', week: mondayOf(today()),
   dailyMonth: monthOf(addDays(today(), -1)), dailyMember: '', onlyMine: false, adminTab: 'team',
+  device: '', devAspect: 'meta', devRep: { authors: true },
   rep: { type: 'monthly', project: '', month: addMonths(monthOf(today()), +today().slice(8) <= 10 ? -1 : 0), quarter: '', year: '' },
   perf: { type: 'month', month: addMonths(monthOf(today()), +today().slice(8) <= 10 ? -1 : 0), quarter: '', year: '', from: '', to: '', project: '' },
   syncing: false, lastSyncOk: null
@@ -790,7 +828,7 @@ function logout(silent) {
   render();
 }
 const NAV = [
-  ['home', 'Home'], ['plan', 'Plan'], ['weekly', 'Weekly meeting'], ['daily', 'Daily sheet'], ['holidays', 'Holidays'],
+  ['home', 'Home'], ['plan', 'Plan'], ['weekly', 'Weekly meeting'], ['daily', 'Daily sheet'], ['devices', 'Devices'], ['holidays', 'Holidays'],
   ['reports', 'Reports', 1], ['perf', 'Performance', 1], ['admin', 'Team & projects', 1]
 ];
 function render() {
@@ -829,7 +867,7 @@ function render() {
       : 'You have not been added to a project yet. Ask your team lead.'));
     return;
   }
-  const V = { home: homeView, plan: planView, weekly: weeklyView, daily: dailyView, holidays: holidaysView, reports: reportsView, perf: perfView, admin: adminView };
+  const V = { home: homeView, plan: planView, weekly: weeklyView, daily: dailyView, devices: devicesView, holidays: holidaysView, reports: reportsView, perf: perfView, admin: adminView };
   main.append((V[S.view] || homeView)());
   autosizeAll(main);
   if (S.me.mustChange === 'yes' && !document.querySelector('.ov')) changePasswordModal(true);
@@ -1744,6 +1782,216 @@ function dataAdmin() {
 }
 
 
+/* ===================== DEVICES (security assessment reports) ===================== */
+const DEV_SEGS = [['meta', 'Device info'], ['hw', 'Hardware'], ['fw', 'Firmware'], ['cm', 'Comms'], ['find', 'Findings']];
+const DEV_ASPECT_NAME = { meta: 'Device info', hw: 'Hardware', fw: 'Firmware / Software', cm: 'Communications', other: 'General' };
+const DEV_SECTIONS = {
+  meta: [['identification', 'Identification & specifications'], ['scope', 'Scope & methodology']],
+  hw: [['recon', 'Hardware reconnaissance'], ['pins', 'Pin / interface identification'], ['extract', 'Firmware extraction attempt'], ['shell', 'Live shell / interactive access'], ['bus', 'Bus sniffing'], ['flash', 'Flash / EEPROM content extraction'], ['offensive', 'Offensive testing'], ['findings', 'Findings & observations']],
+  fw: [['acq', 'Acquisition & format identification'], ['static', 'Static analysis (libraries, CVEs)'], ['hardening', 'Binary protections / hardening'], ['secrets', 'Secrets & credential analysis'], ['re', 'Reverse engineering'], ['offensive', 'Offensive testing'], ['findings', 'Findings & observations']],
+  cm: [['protocols', 'Supported protocols'], ['testing', 'Per-protocol security testing'], ['offensive', 'Offensive testing'], ['findings', 'Findings & observations']]
+};
+const DEV_STATUS = ['Not started', 'In progress', 'Blocked', 'Complete', 'N/A'];
+const DEV_SRC = ['Vendor website', 'Extracted from hardware', 'Field capture', 'Other'];
+const SEV = ['Critical', 'High', 'Medium', 'Low', 'Info'];
+const FIND_STATUS = ['Open', 'Fixed', 'Accepted risk', 'N/A'];
+const sevc = s => 'sev-' + String(s || 'Info').toLowerCase();
+const devCanEdit = p => isAdmin() || csv(p.memberIds).includes(S.me.id);
+const devSection = (devId, aspect, key) => D.deviceSections.get(devId + '_' + aspect + '.' + key) || null;
+const devFindings = devId => rows('findings', f => f.deviceId === devId);
+function editedLine(r) {
+  if (!r || !r.updatedBy) return h('span', { class: 'small muted' }, 'not filled yet');
+  return h('span', { class: 'small muted who', style: 'gap:4px' }, 'last edited ', avatar(r.updatedBy, 'xs'), mname(r.updatedBy), r.updatedAt ? ' · ' + dShort(r.updatedAt.slice(0, 10)) + ' ' + r.updatedAt.slice(0, 4) : '');
+}
+
+function devicesView() {
+  const p = proj();
+  const dev = S.device ? D.devices.get(S.device) : null;
+  if (dev && dev.deleted !== 'yes' && dev.projectId === p.id) return deviceDetail(dev, p);
+  S.device = '';
+  const list = rows('devices', d => d.projectId === p.id).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  const total = Object.values(DEV_SECTIONS).reduce((n, a) => n + a.length, 0);
+  return h('div', {},
+    h('div', { class: 'row between mb' },
+      h('div', {}, h('h1', {}, 'Devices · ' + p.code), h('div', { class: 'sub' }, 'Security assessment report per tested device. Everyone on the project can create and fill; each part records who last edited it.')),
+      devCanEdit(p) ? h('button', { class: 'btn pri', onclick: () => deviceForm(p) }, '＋ Add device') : ''),
+    list.length ? h('div', { class: 'grid g3' }, list.map(d => {
+      const fs = devFindings(d.id), sev = s => fs.filter(f => f.severity === s).length;
+      const filled = ['meta', 'hw', 'fw', 'cm'].reduce((n, asp) => n + DEV_SECTIONS[asp].filter(([k]) => { const r = devSection(d.id, asp, k); return r && r.content; }).length, 0);
+      return h('div', { class: 'card', style: 'cursor:pointer', onclick: () => { S.device = d.id; S.devAspect = 'meta'; render(); window.scrollTo(0, 0); } },
+        h('div', { class: 'row between' }, h('h3', {}, d.name), statusPill(d.status)),
+        h('div', { class: 'small muted', style: 'margin:2px 0 6px' }, [d.vendor, d.model, d.mcu].filter(Boolean).join(' · ') || 'No model details yet'),
+        h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('i', { style: `width:${total ? filled / total * 100 : 0}%` })),
+        h('div', { class: 'row between small muted' },
+          h('span', {}, `${filled}/${total} sections`),
+          fs.length ? h('span', { class: 'row', style: 'gap:3px' }, SEV.filter(s => sev(s)).map(s => h('span', { class: 'sevdot ' + sevc(s), title: s }, sev(s)))) : h('span', {}, 'no findings')),
+        h('div', { style: 'margin-top:6px' }, editedLine(d)));
+    })) : h('div', { class: 'empty' }, 'No devices yet. Add the first tested device to start its report.'));
+}
+
+function deviceDetail(dev, p) {
+  const canEdit = devCanEdit(p);
+  if (S.devAspect !== 'find' && !DEV_SECTIONS[S.devAspect]) S.devAspect = 'meta';
+  const seg = h('div', { class: 'seg' }, DEV_SEGS.map(([k, l]) => h('button', { class: S.devAspect === k ? 'on' : '', onclick: () => { S.devAspect = k; render(); } }, l)));
+  let body;
+  if (S.devAspect === 'find') body = findingsPanel(dev, canEdit);
+  else if (S.devAspect === 'meta') body = h('div', {}, deviceIdCard(dev), sectionsPanel(dev, 'meta', canEdit));
+  else body = sectionsPanel(dev, S.devAspect, canEdit);
+  return h('div', {},
+    h('div', { class: 'row between mb' },
+      h('div', { class: 'row', style: 'gap:8px;align-items:flex-start' }, h('button', { class: 'btn sm', onclick: () => { S.device = ''; render(); } }, '← Devices'),
+        h('div', {}, h('h1', {}, dev.name), h('div', { class: 'sub' }, [dev.vendor, dev.model].filter(Boolean).join(' · ') + (dev.firmwareSource ? ' · firmware: ' + dev.firmwareSource : '')))),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn pri', onclick: () => deviceReportModal(dev) }, '📄 Report'),
+        canEdit ? h('button', { class: 'btn sm', onclick: () => deviceForm(p, dev) }, '✎ Edit') : '',
+        (isAdmin() || dev.createdBy === S.me.id) ? h('button', { class: 'btn sm danger', onclick: () => deleteDevice(dev) }, '🗑') : '')),
+    h('div', { class: 'row between mb' }, seg,
+      h('div', { class: 'row small muted', style: 'gap:6px' }, 'Overall', statusSelect(DEV_STATUS, dev.status, v => saveRow('devices', { id: dev.id, status: v }).then(() => { if (!document.querySelector('.ov')) render(); }).catch(e => { toast(e.message, true); render(); }), !canEdit))),
+    body);
+}
+function deviceIdCard(dev) {
+  const kv = [['Vendor / OEM', dev.vendor], ['Model / part no.', dev.model], ['MCU / SoC', dev.mcu], ['Firmware source', dev.firmwareSource], ['Owners', csv(dev.ownerIds).map(mname).join(', ')], ['Remarks', dev.remarks]];
+  return h('div', { class: 'card mb' }, h('table', { class: 't' }, h('tbody', {}, kv.map(([k, v]) => h('tr', {}, h('td', { class: 'b', style: 'width:32%' }, k), h('td', { class: 'pre' }, v || '—'))))));
+}
+function sectionsPanel(dev, aspect, canEdit) {
+  return h('div', { class: 'items' }, DEV_SECTIONS[aspect].map(([key, title]) => sectionEditor(dev, aspect, key, title, canEdit)));
+}
+function sectionEditor(dev, aspect, key, title, canEdit) {
+  const id = dev.id + '_' + aspect + '.' + key;
+  let r = D.deviceSections.get(id) || {};
+  const mark = savedMark();
+  const ta = h('textarea', { rows: 2, maxlength: 45000, disabled: !canEdit, placeholder: canEdit ? 'Steps, observations, findings…' : '—' }, r.content || '');
+  const count = h('span', { class: 'small muted' });
+  const paintCount = () => { const n = ta.value.length; count.textContent = n > 35000 ? `${n.toLocaleString()} / 45,000 characters — consider splitting into findings` : ''; count.className = 'small ' + (n > 42000 ? 'err' : 'muted'); };
+  ta.addEventListener('input', paintCount); paintCount();
+  const save = patch => autosave(mark, () => saveRow('deviceSections', Object.assign({ id, deviceId: dev.id, aspect, sectionKey: aspect + '.' + key, title }, patch)).then(x => { r = x; }));
+  ta.onchange = () => save({ content: ta.value });
+  return h('div', { class: 'item' },
+    h('div', { class: 'row between' }, h('div', { class: 't' }, title), h('div', { class: 'row' }, mark, statusSelect(DEV_STATUS, r.status, v => save({ status: v }), !canEdit))),
+    h('div', { style: 'margin:4px 0' }, ta),
+    h('div', { class: 'row between' }, editedLine(r), count));
+}
+function findingsPanel(dev, canEdit) {
+  const fs = devFindings(dev.id).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+  const dash = h('div', { class: 'kpis' }, SEV.map(s => h('div', { class: 'kpi' }, h('b', { class: sevc(s) }, fs.filter(f => f.severity === s).length), h('span', {}, s))));
+  return h('div', {},
+    h('div', { class: 'row between mb' }, dash, canEdit ? h('button', { class: 'btn pri', onclick: () => findingForm(dev) }, '＋ Finding') : ''),
+    fs.length ? h('div', { style: 'overflow-x:auto' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['Severity', 'Aspect', 'Finding', 'Status', 'By', canEdit ? 'Edit' : null].map(x => x === null ? null : h('th', {}, x)))),
+      h('tbody', {}, fs.map(f => h('tr', {},
+        h('td', {}, h('span', { class: 'sevpill ' + sevc(f.severity) }, f.severity || 'Info')),
+        h('td', {}, DEV_ASPECT_NAME[f.aspect] || f.aspect || '—'),
+        h('td', {}, h('div', { class: 'b' }, f.title), detailBlock(f.detail), f.recommendation ? h('div', { class: 'small muted' }, '→ ' + f.recommendation) : ''),
+        h('td', {}, statusPill(f.status)),
+        h('td', { class: 'small muted' }, f.updatedBy ? h('span', { class: 'who' }, avatar(f.updatedBy, 'xs'), mname(f.updatedBy)) : ''),
+        canEdit ? h('td', {}, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('button', { class: 'btn sm', onclick: () => findingForm(dev, f) }, '✎'), (isAdmin() || f.createdBy === S.me.id) ? h('button', { class: 'btn sm danger', onclick: () => confirmDelete('findings', f) }, '🗑') : '')) : null)))))
+      : h('div', { class: 'empty' }, 'No findings recorded yet.'));
+}
+function findingForm(dev, f) {
+  f = f || {};
+  const fm = form([
+    { key: 'title', label: 'Finding (short title)' },
+    { key: 'aspect', label: 'Aspect', type: 'select', options: [['hw', 'Hardware'], ['fw', 'Firmware / Software'], ['cm', 'Communications'], ['other', 'General']] },
+    { key: 'severity', label: 'Severity', type: 'select', options: SEV },
+    { key: 'detail', label: 'Description / impact', type: 'textarea', rows: 4 },
+    { key: 'recommendation', label: 'Recommendation', type: 'textarea', rows: 2 },
+    { key: 'status', label: 'Status', type: 'select', options: FIND_STATUS },
+    { key: 'ownerIds', label: 'Worked on by', type: 'owners', project: proj() }
+  ], Object.assign({ severity: 'Medium', status: 'Open', aspect: DEV_SECTIONS[S.devAspect] ? S.devAspect : 'fw' }, f));
+  modal(f.id ? 'Edit finding' : 'Add finding', fm.body, async () => {
+    const v = fm.get();
+    if (!v.title) throw new Error('Give the finding a short title');
+    await saveRow('findings', Object.assign({ id: f.id, deviceId: dev.id }, v)); toast('Saved');
+  });
+}
+function deviceForm(p, dev) {
+  dev = dev || {};
+  const fm = form([
+    { key: 'name', label: 'Device name' },
+    { key: 'vendor', label: 'Vendor / OEM' },
+    { key: 'model', label: 'Model / part number' },
+    { key: 'mcu', label: 'MCU / SoC' },
+    { key: 'firmwareSource', label: 'Firmware source', type: 'select', options: [''].concat(DEV_SRC) },
+    { key: 'ownerIds', label: 'Owners', type: 'owners', project: p, default: '*' },
+    { key: 'status', label: 'Status', type: 'select', options: DEV_STATUS },
+    { key: 'remarks', label: 'Remarks', type: 'textarea', rows: 2 }
+  ], dev);
+  modal(dev.id ? 'Edit device' : 'Add device', fm.body, async () => {
+    const v = fm.get();
+    if (!v.name) throw new Error('Device name is required');
+    const r = await saveRow('devices', Object.assign({ id: dev.id, projectId: p.id }, v));
+    if (!dev.id) { S.device = r.id; S.devAspect = 'meta'; }
+    toast('Saved');
+  });
+}
+function deleteDevice(dev) {
+  modal('Delete device?', [h('p', {}, 'Delete “', h('b', {}, dev.name), '” with its report sections and findings? This cannot be undone from the app (rows stay in the Google Sheet, marked deleted).')],
+    async () => {
+      for (const r of rows('deviceSections', x => x.deviceId === dev.id)) await removeRow('deviceSections', r.id);
+      for (const r of devFindings(dev.id)) await removeRow('findings', r.id);
+      await removeRow('devices', dev.id);
+      S.device = ''; toast('Device deleted');
+    }, { okText: 'Delete' });
+}
+
+/* ---- device report (reuses the Word / PDF / Excel flow) ---- */
+function buildDeviceReport(dev, opt) {
+  const p = D.projects.get(dev.projectId) || {};
+  const gen = dLabel(today()) + ' ' + today().slice(0, 4);
+  const fs = devFindings(dev.id).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity));
+  const by = r => opt.authors && r && r.updatedBy ? ` <small><i>— ${esc(mname(r.updatedBy))}${r.updatedAt ? ', ' + esc(dShort(r.updatedAt.slice(0, 10))) + ' ' + r.updatedAt.slice(0, 4) : ''}</i></small>` : '';
+  const title = 'Device Security Assessment Report';
+  let html = `<div class="hdr"><div><h1>${esc(title)}</h1><div>${esc(dev.name)}${dev.model ? ' · ' + esc(dev.model) : ''}</div></div><div style="text-align:right"><b>${esc(p.name || '')}</b><br><small>Prepared ${esc(gen)}</small></div></div>`;
+  const sevLine = SEV.map(s => `${fs.filter(f => f.severity === s).length} ${s.toLowerCase()}`).join(', ');
+  html += `<h2>1. Device identification</h2>` + tableHtml(['Field', 'Value'], [['Vendor / OEM', dev.vendor], ['Model', dev.model], ['MCU / SoC', dev.mcu], ['Firmware source', dev.firmwareSource], ['Assessment status', dev.status]].map(kv => [esc(kv[0]), esc(kv[1] || '—')]));
+  const idSec = devSection(dev.id, 'meta', 'identification');
+  if (idSec && idSec.content) html += `<p>${multi(idSec.content)}${by(idSec)}</p>`;
+  const scope = devSection(dev.id, 'meta', 'scope');
+  html += `<h2>2. Scope &amp; methodology</h2>` + (scope && scope.content ? `<p>${multi(scope.content)}${by(scope)}</p>` : '<p><i>Not recorded.</i></p>');
+  [['hw', '3. Hardware analysis'], ['fw', '4. Firmware / software analysis'], ['cm', '5. Communications analysis']].forEach(pair => {
+    const secs = DEV_SECTIONS[pair[0]].map(kt => [kt[1], devSection(dev.id, pair[0], kt[0])]).filter(ts => ts[1] && ts[1].content);
+    if (!secs.length) return;
+    html += `<h2>${esc(pair[1])}</h2>`;
+    secs.forEach(ts => { html += `<h3>${esc(ts[0])}</h3><p>${multi(ts[1].content)}${by(ts[1])}</p>`; });
+  });
+  html += `<h2>6. Findings register</h2>`;
+  html += fs.length ? `<p>${esc(sevLine)}.</p>` + tableHtml(['#', 'Severity', 'Aspect', 'Finding', 'Status'], fs.map((f, i) => [i + 1, esc(f.severity || ''), esc(DEV_ASPECT_NAME[f.aspect] || f.aspect || ''), `<b>${esc(f.title)}</b>${f.detail ? '<br>' + multi(f.detail) : ''}${f.recommendation ? '<br><i>→ ' + multi(f.recommendation) + '</i>' : ''}`, esc(f.status || '')])) : '<p><i>No findings recorded.</i></p>';
+  if (opt.authors) {
+    const contrib = {};
+    rows('deviceSections', x => x.deviceId === dev.id && x.content && x.updatedBy).forEach(x => { (contrib[x.updatedBy] = contrib[x.updatedBy] || new Set()).add(DEV_ASPECT_NAME[x.aspect] || x.aspect); });
+    fs.forEach(f => { if (f.updatedBy) (contrib[f.updatedBy] = contrib[f.updatedBy] || new Set()).add('Findings'); });
+    const cr = Object.keys(contrib).map(id => [esc(mname(id)), esc([...contrib[id]].join(', '))]);
+    html += `<h2>7. Contributions</h2>` + (cr.length ? tableHtml(['Team member', 'Contributed to'], cr) : '<p><i>No attributed edits yet.</i></p>');
+  }
+  const secRows = [].concat(...['meta', 'hw', 'fw', 'cm'].map(asp => DEV_SECTIONS[asp].map(kt => {
+    const r = devSection(dev.id, asp, kt[0]) || {};
+    return [DEV_ASPECT_NAME[asp], kt[1], r.content || '', r.status || '', r.updatedBy ? mname(r.updatedBy) : '', r.updatedAt ? r.updatedAt.slice(0, 10) : ''];
+  })));
+  const xl = [
+    ['Sections', [['Aspect', 'Section', 'Content', 'Status', 'Last edited by', 'Updated']].concat(secRows)],
+    ['Findings', [['#', 'Severity', 'Aspect', 'Finding', 'Detail', 'Recommendation', 'Status', 'By']].concat(fs.map((f, i) => [i + 1, f.severity, DEV_ASPECT_NAME[f.aspect] || f.aspect, f.title, f.detail, f.recommendation, f.status, f.updatedBy ? mname(f.updatedBy) : '']))]
+  ];
+  const file = `${p.code || 'DEV'}_${dev.name.replace(/[^\w]+/g, '_').replace(/_+$/, '')}_Security_Report`;
+  return { title, html, xl, file };
+}
+function deviceReportModal(dev) {
+  S.devRep = S.devRep || { authors: true };
+  let rep = buildDeviceReport(dev, { authors: S.devRep.authors });
+  const doc = h('div', { class: 'doc', contenteditable: 'true', html: rep.html, style: 'padding:24px;max-height:56vh;overflow:auto' });
+  const chk = h('input', { type: 'checkbox', checked: S.devRep.authors });
+  chk.onchange = () => { S.devRep.authors = chk.checked; rep = buildDeviceReport(dev, { authors: chk.checked }); doc.innerHTML = rep.html; };
+  modal('Device report — ' + dev.name, [
+    h('div', { class: 'row between mb' },
+      h('label', { class: 'row small', style: 'gap:6px;cursor:pointer' }, chk, 'Include author attribution (section bylines + Contributions table)'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => downloadWord(doc.innerHTML, rep.file) }, '⬇ Word'),
+        h('button', { class: 'btn', onclick: () => downloadExcel(rep.xl, rep.file) }, '⬇ Excel'),
+        h('button', { class: 'btn pri', onclick: () => { document.querySelector('.ov').remove(); printDoc(doc.innerHTML); } }, '🖨 PDF / Print'))),
+    h('p', { class: 'sub' }, 'Built from the filled sections and findings. Edit the text below before downloading if needed. Turn author attribution off for an external-facing copy.'),
+    doc
+  ], null, { wide: true });
+}
+
 /* ===================== THEME & TEXTAREA SIZING ===================== */
 function applyTheme() {
   const t = LS.get('tt_theme', '') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -1754,7 +2002,7 @@ function themeButton() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return h('button', { class: 'btn sm ghost', title: dark ? 'Light mode' : 'Dark mode', onclick: () => { LS.set('tt_theme', dark ? 'light' : 'dark'); applyTheme(); render(); } }, dark ? '☀️' : '🌙');
 }
-function autosize(t) { if (!t || t.classList.contains('hidden')) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 420) + 'px'; }
+function autosize(t) { if (!t || t.classList.contains('hidden')) return; t.style.height = 'auto'; const full = t.scrollHeight + 2; t.style.height = Math.min(full, 420) + 'px'; t.style.overflowY = full > 420 ? 'auto' : 'hidden'; }
 function autosizeAll(root) { requestAnimationFrame(() => root.querySelectorAll('textarea').forEach(autosize)); }
 document.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') autosize(e.target); });
 
