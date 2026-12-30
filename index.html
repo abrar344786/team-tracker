@@ -270,6 +270,24 @@ table.dailytbl tr.yday td:first-child{box-shadow:inset 4px 0 0 var(--acc)}
 .lastlog{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px}
 .lastlog .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;margin-top:2px}
 
+/* ===== devices: report editor ===== */
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.dguide{background:var(--p-amber-bg);border-left:3px solid #e0b64d;color:var(--warn);font-size:12px;padding:5px 9px;border-radius:5px;margin:4px 0 8px}
+.secno{display:inline-block;min-width:34px;font-weight:700;color:var(--acc);margin-right:4px}
+.dsec .t{font-size:14px}
+.kvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px}
+.kvgrid .f.wide{grid-column:1/-1}
+.tedit table.t td{padding:2px 3px}.tedit table.t input,.tedit table.t select,.tedit table.t textarea{border-color:transparent;background:transparent}
+.tedit table.t input:focus,.tedit table.t textarea:focus{background:var(--field);border-color:var(--acc)}
+.tblocks{display:flex;flex-direction:column;gap:6px}
+.tblock{border:1px dashed var(--line);border-radius:8px;padding:6px 9px;background:var(--soft)}
+.abanner{display:flex;align-items:center;gap:10px;color:#fff;padding:9px 14px;border-radius:8px;margin-bottom:10px;background:#355070}
+.abanner .tag{font-size:11px;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:4px;font-weight:600}
+.abanner.ab-fw{background:#2f6690}.abanner.ab-cm{background:#3a7d7b}
+.rbadge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:1px 7px;border-radius:4px;vertical-align:middle}
+.rb-Draft{background:#fef3c7;color:#92600a}.rb-Reviewed{background:#dbeafe;color:#1e40af}.rb-Final{background:#dcfce7;color:#166534}
+.repframe{width:100%;height:62vh;border:1px solid var(--line);border-radius:8px;background:#eef1f5}
+
 </style>
 </head>
 <body>
@@ -280,6 +298,7 @@ const CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbzpJMWCFpHQSRvWYZgRM9yc78Da137tFVsnlKXW9S214kB3GOJeNol2v_NTLCMknu_n/exec",                       // paste your Apps Script Web App URL here (ends with /exec). Empty = demo mode.
   TITLE: "Team Work Tracker",
   SUBTITLE: "ICS & CPRI · C-DAC Hyderabad",
+  REPORT_ORG: "C-DAC Hyderabad · STEaLTh Lab",   // shown on device security reports
   POLL_SECONDS: 60                   // how often open pages pick up teammates' changes
 };
 
@@ -711,7 +730,7 @@ const S = {
   token: LS.get('tt_token', ''), me: null, serverTime: '', view: 'home', project: LS.get('tt_project', ''),
   planTab: 'month', month: monthOf(today()), quarter: '', year: '', week: mondayOf(today()),
   dailyMonth: monthOf(addDays(today(), -1)), dailyMember: '', onlyMine: false, adminTab: 'team',
-  device: '', devAspect: 'meta', devRep: { authors: true },
+  device: '', devAspect: 'cover', devRep: { authors: true },
   rep: { type: 'monthly', project: '', month: addMonths(monthOf(today()), +today().slice(8) <= 10 ? -1 : 0), quarter: '', year: '' },
   perf: { type: 'month', month: addMonths(monthOf(today()), +today().slice(8) <= 10 ? -1 : 0), quarter: '', year: '', from: '', to: '', project: '' },
   syncing: false, lastSyncOk: null
@@ -1782,103 +1801,293 @@ function dataAdmin() {
 }
 
 
-/* ===================== DEVICES (security assessment reports) ===================== */
-const DEV_SEGS = [['meta', 'Device info'], ['hw', 'Hardware'], ['fw', 'Firmware'], ['cm', 'Comms'], ['find', 'Findings']];
-const DEV_ASPECT_NAME = { meta: 'Device info', hw: 'Hardware', fw: 'Firmware / Software', cm: 'Communications', other: 'General' };
-const DEV_SECTIONS = {
-  meta: [['identification', 'Identification & specifications'], ['scope', 'Scope & methodology']],
-  hw: [['recon', 'Hardware reconnaissance'], ['pins', 'Pin / interface identification'], ['extract', 'Firmware extraction attempt'], ['shell', 'Live shell / interactive access'], ['bus', 'Bus sniffing'], ['flash', 'Flash / EEPROM content extraction'], ['offensive', 'Offensive testing'], ['findings', 'Findings & observations']],
-  fw: [['acq', 'Acquisition & format identification'], ['static', 'Static analysis (libraries, CVEs)'], ['hardening', 'Binary protections / hardening'], ['secrets', 'Secrets & credential analysis'], ['re', 'Reverse engineering'], ['offensive', 'Offensive testing'], ['findings', 'Findings & observations']],
-  cm: [['protocols', 'Supported protocols'], ['testing', 'Per-protocol security testing'], ['offensive', 'Offensive testing'], ['findings', 'Findings & observations']]
-};
+/* ===================== DEVICES (security assessment reports — device report template) ===================== */
+/* Everything a report needs is stored per device in "deviceSections" rows keyed by sectionKey:
+ *   <aspect>.<section>        free-text notes            e.g. hw.recon
+ *   <aspect>.<section>.rows   JSON array (tables/blocks)  e.g. hw.pins.rows
+ *   <aspect>.<section>.kv     JSON object (key/value)     e.g. fw.acq.kv
+ * so new template fields never need a backend change. */
+const DEV_TABS = [['cover', 'Report details'], ['meta', 'Identification & scope'], ['hw', 'A · Hardware'], ['fw', 'B · Firmware'], ['cm', 'C · Comms'], ['find', 'Findings'], ['risk', 'Risk & appendices']];
 const DEV_STATUS = ['Not started', 'In progress', 'Blocked', 'Complete', 'N/A'];
 const DEV_SRC = ['Vendor website', 'Extracted from hardware', 'Field capture', 'Other'];
 const SEV = ['Critical', 'High', 'Medium', 'Low', 'Info'];
 const FIND_STATUS = ['Open', 'Fixed', 'Accepted risk', 'N/A'];
+const REPORT_STATUS = ['Draft', 'Reviewed', 'Final'];
+const CLASSIF = ['Internal', 'Confidential', 'Restricted', 'Public'];
+const YN = ['', 'Yes', 'No', 'Partial'];
+const ASPECT_PREFIX = { hw: 'HW', fw: 'FW', cm: 'CM', other: 'GN' };
+const DEV_ASPECT_NAME = { meta: 'Device info', hw: 'Hardware', fw: 'Firmware', cm: 'Comms', other: 'General' };
 const sevc = s => 'sev-' + String(s || 'Info').toLowerCase();
 const devCanEdit = p => isAdmin() || csv(p.memberIds).includes(S.me.id);
-const devSection = (devId, aspect, key) => D.deviceSections.get(devId + '_' + aspect + '.' + key) || null;
+const REPORT_ORG = () => CONFIG.REPORT_ORG || 'C-DAC Hyderabad · STEaLTh Lab';
+
+const COVER_FIELDS = [
+  { key: 'reportId', label: 'Report ID', ph: 'DEV-ICS-2026-001' }, { key: 'version', label: 'Version', ph: '1.0' },
+  { key: 'reportStatus', label: 'Status', opts: REPORT_STATUS }, { key: 'classification', label: 'Classification', opts: CLASSIF },
+  { key: 'reviewedBy', label: 'Reviewed by', ph: 'lead / reviewer' }, { key: 'reportDate', label: 'Report date', type: 'date' },
+  { key: 'periodStart', label: 'Assessment start', type: 'date' }, { key: 'periodEnd', label: 'Assessment end', type: 'date' }];
+const ID_FIELDS = [
+  { key: 'mcuFamily', label: 'MCU / SoC family', ph: 'e.g. NXP Kinetis / ARM Cortex-M' }, { key: 'core', label: 'Processor core', ph: 'e.g. ARM Cortex-M0+' },
+  { key: 'memory', label: 'Flash / SRAM', ph: 'e.g. 256 KB / 32 KB' }, { key: 'extMemory', label: 'External memory', ph: 'EEPROM / SPI flash part, if any' },
+  { key: 'debug', label: 'Debug interface', ph: 'JTAG / SWD / UART / none found' }, { key: 'other', label: 'Other components', ph: 'radios, secure element, PHY, etc.' },
+  { key: 'fwImage', label: 'Firmware image', ph: 'filename / version' }, { key: 'refs', label: 'Datasheet / references', ph: 'link(s)' }];
+const SCOPE_ROWS = ['Hardware', 'Firmware / Software', 'Communications'];
+
+const DEV_SPEC = {
+  hw: { letter: 'A', name: 'Hardware Analysis', tag: 'recon · extraction · attack', scope: 0, sections: [
+    { key: 'recon', no: 'A.1', title: 'Hardware reconnaissance', guide: 'Board overview, major ICs and their markings, visible test points, headers, tamper features. Reference photos in the Appendix.' },
+    { key: 'pins', no: 'A.2', title: 'Pin / interface identification', guide: 'How debug/serial pins were located (continuity, scope, pinout DB). Record the mapping you confirmed — one row per interface (UART, SWD/JTAG, SPI, I²C…).',
+      table: { add: 'interface', cols: [{ key: 'iface', label: 'Interface', ph: 'UART' }, { key: 'pins', label: 'Pins / test points', ph: 'TX/RX/GND' }, { key: 'conf', label: 'Confirmed?', opts: YN }, { key: 'notes', label: 'Notes', ph: 'baud, banner' }] } },
+    { key: 'extract', no: 'A.3', title: 'Firmware extraction attempt', guide: 'Via debug interface (SWD/JTAG) and/or direct flash read. State whether read-out protection was set, and the method that succeeded. Record image hashes.' },
+    { key: 'shell', no: 'A.4', title: 'Live shell / interactive access', guide: 'Bootloader prompt, console, debug shell — reachable? Authentication required?' },
+    { key: 'bus', no: 'A.5', title: 'Bus sniffing', guide: 'What was captured on SPI/I²C/UART between MCU and peripherals (e.g. config read from external EEPROM at boot). Attach captures in the Appendix.' },
+    { key: 'flash', no: 'A.6', title: 'Flash / EEPROM content extraction', guide: 'What the external chip held — config files, keys, firmware — and how it was read / decoded.' },
+    { key: 'offensive', no: 'A.7', title: 'Offensive testing (hardware)', guide: 'Attacks attempted at the hardware layer: readback/bypass of protection, glitching, EEPROM tamper, config injection. State what worked and what didn’t.' },
+    { key: 'findings', no: 'A.8', title: 'Hardware findings & observations', guide: 'Summarise; cross-reference finding IDs from the Findings tab, e.g. (see HW-01).' }] },
+  fw: { letter: 'B', name: 'Firmware / Software Analysis', tag: 'static · reverse · attack', scope: 1, sections: [
+    { key: 'acq', no: 'B.1', title: 'Acquisition & format identification', guide: 'Image facts. Keep the SHA-256 exactly as computed.',
+      kv: [{ key: 'size', label: 'Image size', ph: 'KiB' }, { key: 'type', label: 'File type', ph: 'raw binary / ELF / packed / filesystem image' }, { key: 'sha', label: 'SHA-256', ph: 'hash', mono: 1 }, { key: 'arch', label: 'Architecture', ph: 'e.g. ARM Thumb, LE, base 0x0' }] },
+    { key: 'static', no: 'B.2', title: 'Static analysis', guide: 'Strings, entropy, embedded-component scan (binwalk), filesystem extraction. For Linux-based firmware, list third-party libraries with their versions and check them against known CVEs.',
+      table: { add: 'component', title: 'Third-party components / versions', cols: [{ key: 'comp', label: 'Component', ph: 'lib' }, { key: 'ver', label: 'Version' }, { key: 'cves', label: 'Known CVEs', ph: 'CVE-…' }, { key: 'notes', label: 'Notes' }] } },
+    { key: 'hardening', no: 'B.3', title: 'Binary protections / hardening', guide: 'For Linux binaries check the usual mitigations; for bare-metal note what is / isn’t applicable.',
+      table: { add: 'protection', cols: [{ key: 'prot', label: 'Protection' }, { key: 'status', label: 'Status', opts: ['', 'On', 'Off', 'Partial', 'N/A'] }, { key: 'notes', label: 'Notes' }],
+        defaults: ['NX / DEP', 'Stack canary', 'ASLR / PIE', 'RELRO', 'Read-out / debug lock'].map(x => ({ prot: x })) } },
+    { key: 'secrets', no: 'B.4', title: 'Secrets & credential analysis', guide: 'Hardcoded or default credentials, keys, certificates, tokens. State where each was found (firmware string vs persistent storage) and how it is used — that distinction is usually the real finding.' },
+    { key: 're', no: 'B.5', title: 'Reverse engineering', guide: 'Record the goal of each RE effort and the conclusion, not every decompiler line. Add one block per function / routine of interest; long excerpts go in the Appendix.',
+      table: { blocks: 1, add: 'routine', cols: [{ key: 'target', label: 'Target', ph: 'function / routine' }, { key: 'goal', label: 'Goal', ph: 'what you were trying to establish', long: 1 }, { key: 'finding', label: 'Finding', ph: 'conclusion in plain terms', long: 1 }, { key: 'evidence', label: 'Evidence', ph: 'Appendix ref / screenshot', mono: 1 }] } },
+    { key: 'offensive', no: 'B.6', title: 'Offensive testing (firmware)', guide: 'Exploitation / bypass attempts built on the analysis — auth bypass, modified firmware, memory corruption — with outcomes.' },
+    { key: 'findings', no: 'B.7', title: 'Firmware findings & observations', guide: 'Summarise; cross-reference finding IDs, e.g. (see FW-02).' }] },
+  cm: { letter: 'C', name: 'Communications Analysis', tag: 'identify · capture · attack', scope: 2, sections: [
+    { key: 'protocols', no: 'C.1', title: 'Supported protocols', guide: 'One row per protocol the device speaks.',
+      table: { add: 'protocol', cols: [{ key: 'proto', label: 'Protocol', ph: 'DLMS / Modbus / EtherNet-IP' }, { key: 'iface', label: 'Interface', ph: 'RS-485 / TCP' }, { key: 'role', label: 'Role', ph: 'server / client' }, { key: 'tested', label: 'Tested?', opts: YN }] } },
+    { key: 'testing', no: 'C.2', title: 'Per-protocol security testing', guide: 'One block per protocol. Follow the standard flow: connect → capture → analyse → observe. Attach pcaps in the Appendix.',
+      table: { blocks: 1, add: 'protocol test', cols: [{ key: 'proto', label: 'Protocol', ph: 'name' }, { key: 'conn', label: 'Connection', ph: 'how you connected; auth required?', long: 1 }, { key: 'capture', label: 'Capture', ph: 'pcap ref, duration, what was captured', long: 1, mono: 1 }, { key: 'analysis', label: 'Analysis', ph: 'auth, encryption, session handling, integrity', long: 1 }, { key: 'obs', label: 'Observations', ph: 'weaknesses noted', long: 1 }] } },
+    { key: 'offensive', no: 'C.3', title: 'Offensive testing (communications)', guide: 'MITM, replay, injection, spoofing, fuzzing, unauthenticated command execution. State impact on the device / process.' },
+    { key: 'findings', no: 'C.4', title: 'Communications findings & observations', guide: 'Summarise; cross-reference finding IDs, e.g. (see CM-01).' }] }
+};
+
+/* ---------- storage helpers ---------- */
+const secId = (devId, k) => devId + '_' + k;
+const secRow = (devId, k) => D.deviceSections.get(secId(devId, k)) || null;
+const secText = (devId, k) => { const r = secRow(devId, k); return r ? (r.content || '') : ''; };
+function secJson(devId, k, dflt) { try { const v = JSON.parse(secText(devId, k) || 'null'); return v == null ? dflt : v; } catch (e) { return dflt; } }
+function saveSec(dev, k, patch, title) {
+  return saveRow('deviceSections', Object.assign({ id: secId(dev.id, k), deviceId: dev.id, aspect: k.split('.')[0], sectionKey: k, title: title || k }, patch));
+}
+function meaningful(txt) {
+  const t = String(txt || '').trim(); if (!t) return false;
+  if (/^[\[{]/.test(t)) { try { const v = JSON.parse(t); const vals = Array.isArray(v) ? v.flatMap(o => Object.values(o || {})) : Object.values(v || {}); return vals.some(x => String(x || '').trim()); } catch (e) { } }
+  return true;
+}
 const devFindings = devId => rows('findings', f => f.deviceId === devId);
+function findingIds(devId) {                // HW-01, FW-01 … in the order findings were added
+  const out = new Map(), n = {};
+  devFindings(devId).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id)).forEach(f => {
+    const pre = ASPECT_PREFIX[f.aspect] || 'GN'; n[pre] = (n[pre] || 0) + 1; out.set(f.id, pre + '-' + pad(n[pre]));
+  });
+  return out;
+}
+function suggestReportId(dev) {
+  const p = D.projects.get(dev.projectId) || {}, y = (dev.createdAt || today()).slice(0, 4);
+  const same = rows('devices', d => d.projectId === dev.projectId && (d.createdAt || '').slice(0, 4) === y).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+  const i = Math.max(1, same.findIndex(d => d.id === dev.id) + 1);
+  return `DEV-${p.code || 'X'}-${y}-${String(i).padStart(3, '0')}`;
+}
+const coverOf = dev => Object.assign({ reportId: suggestReportId(dev), version: '0.1', reportStatus: 'Draft', classification: 'Internal' }, secJson(dev.id, 'cover.kv', {}));
+const scopeOf = dev => { const r = secJson(dev.id, 'meta.scope.perf', []); return SCOPE_ROWS.map((_, i) => r[i] || {}); };
+function devProgress(devId) {
+  const items = [['cover.exec1', 'cover.exec2'], ['meta.id.kv', 'meta.identification'], ['meta.scope', 'meta.tools', 'meta.scope.perf']];
+  Object.entries(DEV_SPEC).forEach(([a, sp]) => sp.sections.forEach(s => items.push([`${a}.${s.key}`, `${a}.${s.key}.rows`, `${a}.${s.key}.kv`])));
+  items.push(['risk.summary', 'risk.recs']);
+  const filled = items.filter(ks => ks.some(k => meaningful(secText(devId, k)))).length;
+  return [filled, items.length];
+}
 function editedLine(r) {
   if (!r || !r.updatedBy) return h('span', { class: 'small muted' }, 'not filled yet');
   return h('span', { class: 'small muted who', style: 'gap:4px' }, 'last edited ', avatar(r.updatedBy, 'xs'), mname(r.updatedBy), r.updatedAt ? ' · ' + dShort(r.updatedAt.slice(0, 10)) + ' ' + r.updatedAt.slice(0, 4) : '');
 }
+const latest = (...rs) => rs.filter(Boolean).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0] || null;
+const guide = text => text ? h('div', { class: 'dguide' }, text) : '';
 
+/* ---------- editors ---------- */
+function notesArea(dev, k, title, canEdit, opts = {}) {
+  const mark = opts.mark || savedMark();
+  const ta = h('textarea', { rows: opts.rows || 2, maxlength: 45000, disabled: !canEdit, placeholder: canEdit ? (opts.ph || 'Steps, observations…') : '—' }, secText(dev.id, k));
+  const count = h('span', { class: 'small muted' });
+  const paint = () => { const n = ta.value.length; count.textContent = n > 35000 ? `${n.toLocaleString()} / 45,000 characters` : ''; count.className = 'small ' + (n > 42000 ? 'err' : 'muted'); };
+  ta.addEventListener('input', paint); paint();
+  ta.onchange = () => autosave(mark, () => saveSec(dev, k, { content: ta.value }, title));
+  ta.count = count;
+  return ta;
+}
+function kvEditor(dev, k, fields, canEdit, title, mark, defaults) {
+  mark = mark || savedMark();
+  const cur = Object.assign({}, defaults || {}, secJson(dev.id, k, {}));
+  const inputs = {};
+  const save = () => { const o = {}; Object.entries(inputs).forEach(([key, i]) => { o[key] = i.value.trim(); }); autosave(mark, () => saveSec(dev, k, { content: JSON.stringify(o) }, title)); };
+  const grid = h('div', { class: 'kvgrid' }, fields.map(f => {
+    const v = cur[f.key] || '';
+    const inp = f.opts ? h('select', { disabled: !canEdit }, f.opts.map(o => h('option', { value: o, selected: o === v }, o || '—')))
+      : h('input', { type: f.type || 'text', value: v, placeholder: f.ph || '', disabled: !canEdit, class: f.mono ? 'mono' : '' });
+    inp.onchange = save; inputs[f.key] = inp;
+    return h('label', { class: 'f' }, h('span', {}, f.label), inp);
+  }));
+  return grid;
+}
+function tableEditor(dev, k, spec, canEdit, title, mark) {
+  mark = mark || savedMark();
+  let data = secJson(dev.id, k, null);
+  if (!Array.isArray(data)) data = (spec.defaults || []).map(r => Object.assign({}, r));
+  const box = h('div', { class: spec.blocks ? 'tblocks' : 'tedit' });
+  const save = () => autosave(mark, () => saveSec(dev, k, { content: JSON.stringify(data) }, title));
+  const cell = (row, c, ri) => {
+    const v = row[c.key] || '';
+    let inp;
+    if (spec.fixedLabels && c.key === '_label') return h('b', {}, spec.fixedLabels[ri]);
+    if (c.opts) inp = h('select', { disabled: !canEdit }, c.opts.map(o => h('option', { value: o, selected: o === v }, o || '—')));
+    else if (c.long) inp = h('textarea', { rows: 1, disabled: !canEdit, placeholder: c.ph || '' }, v);
+    else inp = h('input', { type: 'text', value: v, disabled: !canEdit, placeholder: c.ph || '', class: c.mono ? 'mono' : '' });
+    inp.onchange = () => { row[c.key] = inp.value.trim(); save(); };
+    return inp;
+  };
+  const paint = () => {
+    box.innerHTML = '';
+    const cols = spec.fixedLabels ? [{ key: '_label', label: spec.labelHead || '' }].concat(spec.cols) : spec.cols;
+    if (spec.blocks) {
+      data.forEach((row, ri) => box.append(h('div', { class: 'tblock' },
+        h('div', { class: 'row between' }, h('b', { class: 'small' }, `${spec.add ? spec.add[0].toUpperCase() + spec.add.slice(1) : 'Block'} ${ri + 1}`),
+          canEdit ? h('button', { class: 'btn sm ghost danger', title: 'Remove', onclick: () => { data.splice(ri, 1); save(); paint(); } }, '✕') : ''),
+        h('div', { class: 'kvgrid' }, cols.map(c => h('label', { class: 'f' + (c.long ? ' wide' : '') }, h('span', {}, c.label), cell(row, c, ri)))))));
+    } else if (data.length) {
+      box.append(h('table', { class: 't' }, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c.label)), canEdit && !spec.fixedLabels ? h('th', { style: 'width:30px' }) : '')),
+        h('tbody', {}, data.map((row, ri) => h('tr', {}, cols.map(c => h('td', {}, cell(row, c, ri))),
+          canEdit && !spec.fixedLabels ? h('td', {}, h('button', { class: 'btn sm ghost danger', title: 'Remove row', onclick: () => { data.splice(ri, 1); save(); paint(); } }, '✕')) : '')))));
+    }
+    if (canEdit && !spec.fixedLabels) box.append(h('button', { class: 'linkbtn', style: 'margin-top:4px', onclick: () => { data.push({}); save(); paint(); autosizeAll(box); } }, `＋ Add ${spec.add || 'row'}`));
+    autosizeAll(box);
+  };
+  if (spec.fixedLabels) data = spec.fixedLabels.map((_, i) => data[i] || {});
+  paint();
+  box.getData = () => data; box.setData = d => { data = d; paint(); }; box.save = save;
+  return box;
+}
+function aspectSection(dev, asp, s, canEdit) {
+  const k = `${asp}.${s.key}`, r = secRow(dev.id, k), tk = k + (s.table ? '.rows' : '.kv');
+  const mark = savedMark();
+  const extra = s.table ? h('div', {}, s.table.title ? h('div', { class: 'small b', style: 'margin:4px 0' }, s.table.title) : '', tableEditor(dev, tk, s.table, canEdit, s.title, mark))
+    : s.kv ? kvEditor(dev, tk, s.kv, canEdit, s.title, mark) : '';
+  const ta = notesArea(dev, k, s.title, canEdit, { mark, ph: extra ? 'Notes (optional)…' : 'Steps, observations…' });
+  return h('div', { class: 'item dsec' },
+    h('div', { class: 'row between' }, h('div', { class: 't' }, h('span', { class: 'secno' }, s.no), s.title),
+      h('div', { class: 'row' }, mark, statusSelect(DEV_STATUS, r && r.status, v => autosave(mark, () => saveSec(dev, k, { status: v }, s.title)), !canEdit))),
+    guide(s.guide), extra, extra ? h('div', { class: 'small muted', style: 'margin-top:6px' }, 'Notes') : '', h('div', { style: 'margin:3px 0' }, ta),
+    h('div', { class: 'row between' }, editedLine(latest(r, secRow(dev.id, tk))), ta.count));
+}
+function block(title, sub, ...kids) { return h('div', { class: 'card mb' }, h('div', { class: 'row between mb' }, h('h2', { style: 'margin:0' }, title), sub || ''), ...kids); }
+
+/* ---------- views ---------- */
 function devicesView() {
   const p = proj();
   const dev = S.device ? D.devices.get(S.device) : null;
-  if (dev && dev.deleted !== 'yes' && dev.projectId === p.id) return deviceDetail(dev, p);
+  if (dev && dev.projectId === p.id) return deviceDetail(dev, p);
   S.device = '';
   const list = rows('devices', d => d.projectId === p.id).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-  const total = Object.values(DEV_SECTIONS).reduce((n, a) => n + a.length, 0);
   return h('div', {},
     h('div', { class: 'row between mb' },
-      h('div', {}, h('h1', {}, 'Devices · ' + p.code), h('div', { class: 'sub' }, 'Security assessment report per tested device. Everyone on the project can create and fill; each part records who last edited it.')),
+      h('div', {}, h('h1', {}, 'Devices · ' + p.code), h('div', { class: 'sub' }, 'One security assessment report per tested device, in the standard report template. Everyone on the project can fill it; each part records who last edited it.')),
       devCanEdit(p) ? h('button', { class: 'btn pri', onclick: () => deviceForm(p) }, '＋ Add device') : ''),
     list.length ? h('div', { class: 'grid g3' }, list.map(d => {
       const fs = devFindings(d.id), sev = s => fs.filter(f => f.severity === s).length;
-      const filled = ['meta', 'hw', 'fw', 'cm'].reduce((n, asp) => n + DEV_SECTIONS[asp].filter(([k]) => { const r = devSection(d.id, asp, k); return r && r.content; }).length, 0);
-      return h('div', { class: 'card', style: 'cursor:pointer', onclick: () => { S.device = d.id; S.devAspect = 'meta'; render(); window.scrollTo(0, 0); } },
-        h('div', { class: 'row between' }, h('h3', {}, d.name), statusPill(d.status)),
-        h('div', { class: 'small muted', style: 'margin:2px 0 6px' }, [d.vendor, d.model, d.mcu].filter(Boolean).join(' · ') || 'No model details yet'),
-        h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('i', { style: `width:${total ? filled / total * 100 : 0}%` })),
-        h('div', { class: 'row between small muted' },
-          h('span', {}, `${filled}/${total} sections`),
+      const [filled, total] = devProgress(d.id), cv = coverOf(d);
+      return h('div', { class: 'card', style: 'cursor:pointer', onclick: () => { S.device = d.id; S.devAspect = 'cover'; render(); window.scrollTo(0, 0); } },
+        h('div', { class: 'row between' }, h('h3', { style: 'margin:0' }, d.name), h('span', { class: 'rbadge rb-' + cv.reportStatus }, cv.reportStatus)),
+        h('div', { class: 'small muted mono', style: 'margin:2px 0' }, cv.reportId),
+        h('div', { class: 'small muted', style: 'margin-bottom:6px' }, [d.vendor, d.model].filter(Boolean).join(' · ') || 'No model details yet'),
+        h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('i', { style: `width:${filled / total * 100}%` })),
+        h('div', { class: 'row between small muted' }, h('span', {}, `${filled}/${total} sections`),
           fs.length ? h('span', { class: 'row', style: 'gap:3px' }, SEV.filter(s => sev(s)).map(s => h('span', { class: 'sevdot ' + sevc(s), title: s }, sev(s)))) : h('span', {}, 'no findings')),
         h('div', { style: 'margin-top:6px' }, editedLine(d)));
     })) : h('div', { class: 'empty' }, 'No devices yet. Add the first tested device to start its report.'));
 }
-
 function deviceDetail(dev, p) {
   const canEdit = devCanEdit(p);
-  if (S.devAspect !== 'find' && !DEV_SECTIONS[S.devAspect]) S.devAspect = 'meta';
-  const seg = h('div', { class: 'seg' }, DEV_SEGS.map(([k, l]) => h('button', { class: S.devAspect === k ? 'on' : '', onclick: () => { S.devAspect = k; render(); } }, l)));
-  let body;
-  if (S.devAspect === 'find') body = findingsPanel(dev, canEdit);
-  else if (S.devAspect === 'meta') body = h('div', {}, deviceIdCard(dev), sectionsPanel(dev, 'meta', canEdit));
-  else body = sectionsPanel(dev, S.devAspect, canEdit);
+  if (!DEV_TABS.find(t => t[0] === S.devAspect)) S.devAspect = 'cover';
+  const cv = coverOf(dev), [filled, total] = devProgress(dev.id);
+  const seg = h('div', { class: 'seg', style: 'flex-wrap:wrap' }, DEV_TABS.map(([k, l]) => h('button', { class: S.devAspect === k ? 'on' : '', onclick: () => { S.devAspect = k; render(); } }, l)));
+  const a = S.devAspect;
+  const body = a === 'cover' ? coverPanel(dev, p, canEdit) : a === 'meta' ? metaPanel(dev, canEdit) : a === 'find' ? findingsPanel(dev, canEdit) : a === 'risk' ? riskPanel(dev, canEdit) : aspectPanel(dev, a, canEdit);
   return h('div', {},
     h('div', { class: 'row between mb' },
       h('div', { class: 'row', style: 'gap:8px;align-items:flex-start' }, h('button', { class: 'btn sm', onclick: () => { S.device = ''; render(); } }, '← Devices'),
-        h('div', {}, h('h1', {}, dev.name), h('div', { class: 'sub' }, [dev.vendor, dev.model].filter(Boolean).join(' · ') + (dev.firmwareSource ? ' · firmware: ' + dev.firmwareSource : '')))),
+        h('div', {}, h('h1', {}, dev.name, ' ', h('span', { class: 'rbadge rb-' + cv.reportStatus }, cv.reportStatus)),
+          h('div', { class: 'sub' }, h('span', { class: 'mono' }, cv.reportId), ' · ', [dev.vendor, dev.model].filter(Boolean).join(' · ') || 'no model yet', ` · ${filled}/${total} sections filled`))),
       h('div', { class: 'row' },
         h('button', { class: 'btn pri', onclick: () => deviceReportModal(dev) }, '📄 Report'),
-        canEdit ? h('button', { class: 'btn sm', onclick: () => deviceForm(p, dev) }, '✎ Edit') : '',
+        canEdit ? h('button', { class: 'btn sm', onclick: () => deviceForm(p, dev) }, '✎ Edit device') : '',
         (isAdmin() || dev.createdBy === S.me.id) ? h('button', { class: 'btn sm danger', onclick: () => deleteDevice(dev) }, '🗑') : '')),
     h('div', { class: 'row between mb' }, seg,
-      h('div', { class: 'row small muted', style: 'gap:6px' }, 'Overall', statusSelect(DEV_STATUS, dev.status, v => saveRow('devices', { id: dev.id, status: v }).then(() => { if (!document.querySelector('.ov')) render(); }).catch(e => { toast(e.message, true); render(); }), !canEdit))),
+      h('div', { class: 'row small muted', style: 'gap:6px' }, 'Work status', statusSelect(DEV_STATUS, dev.status, v => saveRow('devices', { id: dev.id, status: v }).then(() => { if (!document.querySelector('.ov')) render(); }).catch(e => { toast(e.message, true); render(); }), !canEdit))),
     body);
 }
-function deviceIdCard(dev) {
-  const kv = [['Vendor / OEM', dev.vendor], ['Model / part no.', dev.model], ['MCU / SoC', dev.mcu], ['Firmware source', dev.firmwareSource], ['Owners', csv(dev.ownerIds).map(mname).join(', ')], ['Remarks', dev.remarks]];
-  return h('div', { class: 'card mb' }, h('table', { class: 't' }, h('tbody', {}, kv.map(([k, v]) => h('tr', {}, h('td', { class: 'b', style: 'width:32%' }, k), h('td', { class: 'pre' }, v || '—'))))));
+function coverPanel(dev, p, canEdit) {
+  const fs = devFindings(dev.id);
+  const owners_ = csv(dev.ownerIds).filter(x => x !== '*');
+  const assessed = (owners_.length ? owners_ : projMembers(p).filter(m => m.active !== 'no').map(m => m.id)).map(mname).join(', ');
+  const m1 = savedMark(), m2 = savedMark(), m3 = savedMark();
+  const e1 = notesArea(dev, 'cover.exec1', 'Executive summary — device', canEdit, { rows: 3, ph: 'The device, its role in the power / ICS environment, and why it was assessed.', mark: m3 });
+  const e2 = notesArea(dev, 'cover.exec2', 'Executive summary — outcome', canEdit, { rows: 3, ph: 'Overall security posture and the most significant finding(s).', mark: m3 });
+  return h('div', {},
+    block('Report details', m1,
+      guide('This cover is what identifies the report. Keep the Report ID unique and stable — it links the report to this device. “Assessed by” comes from the device owners (✎ Edit device).'),
+      kvEditor(dev, 'cover.kv', COVER_FIELDS, canEdit, 'Report details', m1, coverOf(dev)),
+      h('div', { class: 'kvgrid', style: 'margin-top:2px' },
+        h('label', { class: 'f' }, h('span', {}, 'Project'), h('input', { type: 'text', value: p.name, disabled: true })),
+        h('label', { class: 'f' }, h('span', {}, 'Assessed by'), h('input', { type: 'text', value: assessed, disabled: true })))),
+    block('Document control', m2, guide('Add a row per revision. If left empty, the report shows “0.1 — Initial draft” with the creation date.'),
+      tableEditor(dev, 'cover.revs', { add: 'revision', cols: [{ key: 'ver', label: 'Version', ph: '0.1' }, { key: 'date', label: 'Date', ph: 'YYYY-MM-DD' }, { key: 'author', label: 'Author' }, { key: 'summary', label: 'Summary of changes' }] }, canEdit, 'Document control', m2)),
+    block('1 · Executive summary', m3,
+      guide('Two short, non-technical paragraphs: what the device is, what was assessed (which of the three aspects), and the headline outcome. Often the only page management reads — write it last, after the findings are settled.'),
+      e1, h('div', { style: 'height:6px' }), e2,
+      h('div', { class: 'small muted', style: 'margin:10px 0 4px' }, 'Findings at a glance (from the Findings tab)'),
+      h('div', { class: 'kpis' }, SEV.map(s => h('div', { class: 'kpi' }, h('b', { class: sevc(s) }, fs.filter(f => f.severity === s).length), h('span', {}, s))))));
 }
-function sectionsPanel(dev, aspect, canEdit) {
-  return h('div', { class: 'items' }, DEV_SECTIONS[aspect].map(([key, title]) => sectionEditor(dev, aspect, key, title, canEdit)));
+function metaPanel(dev, canEdit) {
+  const m1 = savedMark(), m2 = savedMark();
+  const idNotes = notesArea(dev, 'meta.identification', 'Identification notes', canEdit, { mark: m1, ph: 'Board photo / chip-marking references, anything else about the hardware…' });
+  const lim = notesArea(dev, 'meta.scope', 'Rules of engagement / limitations', canEdit, { mark: m2, ph: 'What was in/out of scope, physical access granted, anything that blocked a test.' });
+  return h('div', {},
+    block('2 · Device identification', m1,
+      guide('Firmware source matters for the whole report: note whether it came pre-packaged from a website or was pulled off the chip — it changes what the hardware section needs to prove. Vendor, model, MCU model and firmware source are set with ✎ Edit device.'),
+      h('div', { class: 'kvgrid' }, [['Vendor / OEM', dev.vendor], ['Model / part no.', dev.model], ['MCU model', dev.mcu], ['Firmware source', dev.firmwareSource]].map(([l, v]) => h('label', { class: 'f' }, h('span', {}, l), h('input', { type: 'text', value: v || '', disabled: true, placeholder: '— set in Edit device' })))),
+      kvEditor(dev, 'meta.id.kv', ID_FIELDS, canEdit, 'Device identification', m1),
+      h('div', { class: 'small muted' }, 'Identification notes'), idNotes, h('div', {}, idNotes.count)),
+    block('3 · Scope & methodology', m2,
+      guide('Which of the three independent aspects were performed. An aspect marked “No” prints as “Not performed for this device.”'),
+      tableEditor(dev, 'meta.scope.perf', { fixedLabels: SCOPE_ROWS, labelHead: 'Aspect', cols: [{ key: 'performed', label: 'Performed?', opts: YN }, { key: 'notes', label: 'Notes', ph: 'what was covered' }] }, canEdit, 'Scope', m2),
+      h('h3', { class: 'mt' }, 'Environment & tooling'),
+      guide('Key tools with versions so results are reproducible (e.g. Ghidra x.y, binwalk, J-Link, logic analyser, Wireshark, custom scripts). The full command log goes in Appendix A.'),
+      tableEditor(dev, 'meta.tools', { add: 'tool', cols: [{ key: 'tool', label: 'Tool (version)', ph: 'Ghidra 11.1' }, { key: 'purpose', label: 'Purpose' }] }, canEdit, 'Environment & tooling', m2),
+      h('h3', { class: 'mt' }, 'Rules of engagement / limitations'), lim, h('div', {}, lim.count)));
 }
-function sectionEditor(dev, aspect, key, title, canEdit) {
-  const id = dev.id + '_' + aspect + '.' + key;
-  let r = D.deviceSections.get(id) || {};
-  const mark = savedMark();
-  const ta = h('textarea', { rows: 2, maxlength: 45000, disabled: !canEdit, placeholder: canEdit ? 'Steps, observations, findings…' : '—' }, r.content || '');
-  const count = h('span', { class: 'small muted' });
-  const paintCount = () => { const n = ta.value.length; count.textContent = n > 35000 ? `${n.toLocaleString()} / 45,000 characters — consider splitting into findings` : ''; count.className = 'small ' + (n > 42000 ? 'err' : 'muted'); };
-  ta.addEventListener('input', paintCount); paintCount();
-  const save = patch => autosave(mark, () => saveRow('deviceSections', Object.assign({ id, deviceId: dev.id, aspect, sectionKey: aspect + '.' + key, title }, patch)).then(x => { r = x; }));
-  ta.onchange = () => save({ content: ta.value });
-  return h('div', { class: 'item' },
-    h('div', { class: 'row between' }, h('div', { class: 't' }, title), h('div', { class: 'row' }, mark, statusSelect(DEV_STATUS, r.status, v => save({ status: v }), !canEdit))),
-    h('div', { style: 'margin:4px 0' }, ta),
-    h('div', { class: 'row between' }, editedLine(r), count));
+function aspectPanel(dev, asp, canEdit) {
+  const sp = DEV_SPEC[asp], perf = scopeOf(dev)[sp.scope].performed;
+  return h('div', {},
+    h('div', { class: 'abanner ab-' + asp }, h('b', {}, `Aspect ${sp.letter} — ${sp.name}`), h('span', { class: 'tag' }, sp.tag),
+      h('span', { class: 'spacer' }), h('span', { class: 'small' }, 'Performed: ', perf || 'not set', ' (Identification & scope tab)')),
+    perf === 'No' ? h('div', { class: 'note mb' }, 'Marked “not performed” — this aspect prints as “Not performed for this device.” You can still keep notes here.') : '',
+    h('div', { class: 'items' }, sp.sections.map(s => aspectSection(dev, asp, s, canEdit))));
 }
 function findingsPanel(dev, canEdit) {
-  const fs = devFindings(dev.id).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (a.createdAt || '').localeCompare(b.createdAt || ''));
-  const dash = h('div', { class: 'kpis' }, SEV.map(s => h('div', { class: 'kpi' }, h('b', { class: sevc(s) }, fs.filter(f => f.severity === s).length), h('span', {}, s))));
+  const ids = findingIds(dev.id);
+  const fs = devFindings(dev.id).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (ids.get(a.id) || '').localeCompare(ids.get(b.id) || ''));
   return h('div', {},
-    h('div', { class: 'row between mb' }, dash, canEdit ? h('button', { class: 'btn pri', onclick: () => findingForm(dev) }, '＋ Finding') : ''),
+    h('div', { class: 'row between mb' }, h('div', { class: 'kpis' }, SEV.map(s => h('div', { class: 'kpi' }, h('b', { class: sevc(s) }, fs.filter(f => f.severity === s).length), h('span', {}, s)))),
+      canEdit ? h('button', { class: 'btn pri', onclick: () => findingForm(dev) }, '＋ Finding') : ''),
+    guide('7 · Consolidated findings register — every finding from all three aspects, the single source of truth. IDs (HW-/FW-/CM-) follow the order findings were added in each aspect; deleting one renumbers the later ones.'),
     fs.length ? h('div', { style: 'overflow-x:auto' }, h('table', { class: 't' },
-      h('thead', {}, h('tr', {}, ['Severity', 'Aspect', 'Finding', 'Status', 'By', canEdit ? 'Edit' : null].map(x => x === null ? null : h('th', {}, x)))),
+      h('thead', {}, h('tr', {}, ['ID', 'Severity', 'Aspect', 'Finding', 'Status', 'By', canEdit ? '' : null].filter(x => x !== null).map(x => h('th', {}, x)))),
       h('tbody', {}, fs.map(f => h('tr', {},
+        h('td', { class: 'mono b' }, ids.get(f.id)),
         h('td', {}, h('span', { class: 'sevpill ' + sevc(f.severity) }, f.severity || 'Info')),
         h('td', {}, DEV_ASPECT_NAME[f.aspect] || f.aspect || '—'),
         h('td', {}, h('div', { class: 'b' }, f.title), detailBlock(f.detail), f.recommendation ? h('div', { class: 'small muted' }, '→ ' + f.recommendation) : ''),
@@ -1887,17 +2096,40 @@ function findingsPanel(dev, canEdit) {
         canEdit ? h('td', {}, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('button', { class: 'btn sm', onclick: () => findingForm(dev, f) }, '✎'), (isAdmin() || f.createdBy === S.me.id) ? h('button', { class: 'btn sm danger', onclick: () => confirmDelete('findings', f) }, '🗑') : '')) : null)))))
       : h('div', { class: 'empty' }, 'No findings recorded yet.'));
 }
+function riskPanel(dev, canEdit) {
+  const m1 = savedMark(), m2 = savedMark();
+  const sum = notesArea(dev, 'risk.summary', 'Risk summary', canEdit, { rows: 3, mark: m1, ph: 'Overall posture in 2–3 sentences, tied to the device’s role in the power / ICS environment.' });
+  const recs = tableEditor(dev, 'risk.recs', { add: 'recommendation', cols: [{ key: 'rec', label: 'Recommendation (in priority order)', long: 1 }] }, canEdit, 'Recommendations', m1);
+  const pull = () => {
+    const ids = findingIds(dev.id), have = new Set(recs.getData().map(r => (r.rec || '').trim()));
+    const add = devFindings(dev.id).filter(f => f.recommendation && f.status !== 'Fixed').sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity))
+      .map(f => `${f.recommendation.trim()} (${ids.get(f.id)})`).filter(t => !have.has(t)).map(rec => ({ rec }));
+    if (!add.length) return toast('No new recommendations in the findings');
+    recs.setData(recs.getData().filter(r => (r.rec || '').trim()).concat(add)); recs.save(); toast(`${add.length} added from findings`);
+  };
+  const t = (k, title, ph) => { const a = notesArea(dev, k, title, canEdit, { mark: m2, ph }); return [h('h3', { class: 'mt' }, title), a, h('div', {}, a.count)]; };
+  return h('div', {},
+    block('8 · Risk summary & recommendations', m1, sum, h('div', {}, sum.count),
+      h('div', { class: 'row between mt' }, h('h3', { style: 'margin:0' }, 'Prioritised recommendations'), canEdit ? h('button', { class: 'btn sm', onclick: pull }, '⇣ Pull from findings') : ''), recs),
+    block('9 · Appendices', m2,
+      t('app.log', 'A — Tool & command log', 'Commands run, with tool versions, for reproducibility.'),
+      h('h3', { class: 'mt' }, 'B — Evidence index'),
+      guide('Every artifact with a stable reference ID so the body can cite it: dumps, pcaps, screenshots, photos. Keep the files alongside the report.'),
+      tableEditor(dev, 'app.evidence', { add: 'artifact', cols: [{ key: 'ref', label: 'Ref', ph: 'EV-01', mono: 1 }, { key: 'type', label: 'Type', ph: 'pcap / dump / photo' }, { key: 'desc', label: 'Description / filename' }] }, canEdit, 'Evidence index', m2),
+      t('app.refs', 'C — References', 'One per line: datasheets, CVEs, standards (e.g. IEC 62443-4-2 CR references), prior reports.'),
+      t('app.glossary', 'D — Glossary', 'Device-specific acronyms, one per line (e.g. RDP — Read-out protection).')));
+}
 function findingForm(dev, f) {
   f = f || {};
   const fm = form([
     { key: 'title', label: 'Finding (short title)' },
     { key: 'aspect', label: 'Aspect', type: 'select', options: [['hw', 'Hardware'], ['fw', 'Firmware / Software'], ['cm', 'Communications'], ['other', 'General']] },
     { key: 'severity', label: 'Severity', type: 'select', options: SEV },
-    { key: 'detail', label: 'Description / impact', type: 'textarea', rows: 4 },
+    { key: 'detail', label: 'Description · impact · evidence ref (e.g. EV-03)', type: 'textarea', rows: 4 },
     { key: 'recommendation', label: 'Recommendation', type: 'textarea', rows: 2 },
     { key: 'status', label: 'Status', type: 'select', options: FIND_STATUS },
     { key: 'ownerIds', label: 'Worked on by', type: 'owners', project: proj() }
-  ], Object.assign({ severity: 'Medium', status: 'Open', aspect: DEV_SECTIONS[S.devAspect] ? S.devAspect : 'fw' }, f));
+  ], Object.assign({ severity: 'Medium', status: 'Open', aspect: DEV_SPEC[S.devAspect] ? S.devAspect : 'fw' }, f));
   modal(f.id ? 'Edit finding' : 'Add finding', fm.body, async () => {
     const v = fm.get();
     if (!v.title) throw new Error('Give the finding a short title');
@@ -1907,25 +2139,28 @@ function findingForm(dev, f) {
 function deviceForm(p, dev) {
   dev = dev || {};
   const fm = form([
-    { key: 'name', label: 'Device name' },
+    { key: 'name', label: 'Device name', placeholder: 'e.g. Smart Energy Meter XYZ-V6' },
     { key: 'vendor', label: 'Vendor / OEM' },
     { key: 'model', label: 'Model / part number' },
-    { key: 'mcu', label: 'MCU / SoC' },
+    { key: 'mcu', label: 'MCU model', placeholder: 'part number' },
     { key: 'firmwareSource', label: 'Firmware source', type: 'select', options: [''].concat(DEV_SRC) },
-    { key: 'ownerIds', label: 'Owners', type: 'owners', project: p, default: '*' },
-    { key: 'status', label: 'Status', type: 'select', options: DEV_STATUS },
-    { key: 'remarks', label: 'Remarks', type: 'textarea', rows: 2 }
+    { key: 'ownerIds', label: 'Assessed by (owners)', type: 'owners', project: p, default: '*' },
+    { key: 'status', label: 'Work status', type: 'select', options: DEV_STATUS },
+    { key: 'remarks', label: 'Internal remarks (not printed)', type: 'textarea', rows: 2 }
   ], dev);
   modal(dev.id ? 'Edit device' : 'Add device', fm.body, async () => {
     const v = fm.get();
     if (!v.name) throw new Error('Device name is required');
     const r = await saveRow('devices', Object.assign({ id: dev.id, projectId: p.id }, v));
-    if (!dev.id) { S.device = r.id; S.devAspect = 'meta'; }
+    if (!dev.id) {
+      S.device = r.id; S.devAspect = 'cover';
+      await saveSec(r, 'cover.kv', { content: JSON.stringify({ reportId: suggestReportId(r), version: '0.1', reportStatus: 'Draft', classification: 'Internal' }) }, 'Report details');
+    }
     toast('Saved');
   });
 }
 function deleteDevice(dev) {
-  modal('Delete device?', [h('p', {}, 'Delete “', h('b', {}, dev.name), '” with its report sections and findings? This cannot be undone from the app (rows stay in the Google Sheet, marked deleted).')],
+  modal('Delete device?', [h('p', {}, 'Delete “', h('b', {}, dev.name), '” with its whole report and findings? This cannot be undone from the app (rows stay in the Google Sheet, marked deleted).')],
     async () => {
       for (const r of rows('deviceSections', x => x.deviceId === dev.id)) await removeRow('deviceSections', r.id);
       for (const r of devFindings(dev.id)) await removeRow('findings', r.id);
@@ -1934,61 +2169,172 @@ function deleteDevice(dev) {
     }, { okText: 'Delete' });
 }
 
-/* ---- device report (reuses the Word / PDF / Excel flow) ---- */
+/* ---------- the report (reproduces the device security assessment report template) ---------- */
+const DEVREPORT_CSS = `
+:root{--ink:#1a2332;--muted:#5b6676;--line:#d9dee6;--soft:#f4f6f9;--accent:#1f3a5f;--accent2:#2f6690;--crit:#b91c1c;--high:#ea580c;--med:#d97706;--low:#2563eb;--info:#6b7280;--ok:#15803d}
+*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);line-height:1.55;margin:0;background:#eef1f5;font-size:14.5px}
+.sheet{max-width:900px;margin:24px auto;background:#fff;padding:56px 60px;box-shadow:0 2px 18px rgba(20,30,50,.12);border-radius:4px}
+.toolbar{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;display:flex;gap:10px;align-items:center;padding:10px 16px;font-size:13px}
+.toolbar strong{font-weight:600;margin-right:auto}.toolbar button{border:1px solid #42506a;background:#28344b;color:#fff;padding:6px 12px;border-radius:5px;cursor:pointer;font-size:12.5px}
+h1{font-size:25px;margin:0 0 4px;letter-spacing:-.2px}
+h2{font-size:18px;margin:34px 0 12px;padding-bottom:7px;border-bottom:2px solid var(--accent);color:var(--accent)}
+h3{font-size:15.5px;margin:22px 0 8px;color:var(--accent2)}h4{font-size:14px;margin:16px 0 6px;color:var(--ink)}
+p{margin:8px 0}small{color:var(--muted)}
+.cover{border-bottom:3px solid var(--accent);padding-bottom:18px;margin-bottom:8px}
+.cover .org{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cover .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.5px;padding:3px 9px;border-radius:4px;text-transform:uppercase;vertical-align:middle;margin-left:6px}
+.badge.Draft{background:#fef3c7;color:#92600a;border:1px solid #f1d99a}.badge.Reviewed{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+.badge.Final{background:#dcfce7;color:#166534;border:1px solid #86efac}.badge.conf{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600;color:var(--accent)}
+td.key{background:#fafbfc;font-weight:600;width:34%;color:var(--ink)}table.meta td.key{width:18%}
+.sev{display:inline-block;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:10px;letter-spacing:.3px;text-transform:uppercase}
+.sev.critical{background:var(--crit)}.sev.high{background:var(--high)}.sev.medium{background:var(--med)}.sev.low{background:var(--low)}.sev.info{background:var(--info)}
+.status-chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.dash{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
+.dash .cell{flex:1;min-width:92px;border:1px solid var(--line);border-radius:6px;padding:12px 10px;text-align:center;background:#fff}
+.dash .cell .n{font-size:26px;font-weight:800;line-height:1}.dash .cell .l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:5px;color:var(--muted)}
+.dash .cell.critical .n{color:var(--crit)}.dash .cell.high .n{color:var(--high)}.dash .cell.medium .n{color:var(--med)}.dash .cell.low .n{color:var(--low)}.dash .cell.info .n{color:var(--info)}
+.aspect{border:1px solid var(--line);border-radius:8px;padding:4px 20px 18px;margin:20px 0;background:#fff}
+.aspect>h2{margin-top:18px;border:0;display:flex;align-items:center;gap:10px;color:#fff;background:var(--accent);margin-left:-20px;margin-right:-20px;padding:11px 20px;border-radius:7px 7px 0 0;font-size:17px}
+.aspect>h2 .tag{font-size:11px;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:4px;font-weight:600}
+.aspect.hw>h2{background:#355070}.aspect.fw>h2{background:#2f6690}.aspect.cm>h2{background:#3a7d7b}
+.notperf{font-size:12px;color:var(--muted);font-style:italic;border:1px dashed var(--line);padding:4px 10px;border-radius:4px;display:inline-block;background:var(--soft)}
+.nv{color:#8a94a3;font-style:italic}.by{font-size:11.5px;color:var(--muted);font-style:italic}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:3px 0}
+.evid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);word-break:break-all}
+.toc ol{columns:2;column-gap:40px}
+.footer-note{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:34px;padding-top:12px}
+@media print{body{background:#fff;font-size:11pt}.toolbar{display:none}.sheet{box-shadow:none;margin:0;max-width:none;padding:0 6mm;border-radius:0}
+h2{break-after:avoid}h3,h4{break-after:avoid}table,.dash{break-inside:avoid}.page-break{break-before:page}@page{size:A4;margin:16mm 14mm}}`;
+
 function buildDeviceReport(dev, opt) {
   const p = D.projects.get(dev.projectId) || {};
-  const gen = dLabel(today()) + ' ' + today().slice(0, 4);
-  const fs = devFindings(dev.id).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity));
-  const by = r => opt.authors && r && r.updatedBy ? ` <small><i>— ${esc(mname(r.updatedBy))}${r.updatedAt ? ', ' + esc(dShort(r.updatedAt.slice(0, 10))) + ' ' + r.updatedAt.slice(0, 4) : ''}</i></small>` : '';
-  const title = 'Device Security Assessment Report';
-  let html = `<div class="hdr"><div><h1>${esc(title)}</h1><div>${esc(dev.name)}${dev.model ? ' · ' + esc(dev.model) : ''}</div></div><div style="text-align:right"><b>${esc(p.name || '')}</b><br><small>Prepared ${esc(gen)}</small></div></div>`;
-  const sevLine = SEV.map(s => `${fs.filter(f => f.severity === s).length} ${s.toLowerCase()}`).join(', ');
-  html += `<h2>1. Device identification</h2>` + tableHtml(['Field', 'Value'], [['Vendor / OEM', dev.vendor], ['Model', dev.model], ['MCU / SoC', dev.mcu], ['Firmware source', dev.firmwareSource], ['Assessment status', dev.status]].map(kv => [esc(kv[0]), esc(kv[1] || '—')]));
-  const idSec = devSection(dev.id, 'meta', 'identification');
-  if (idSec && idSec.content) html += `<p>${multi(idSec.content)}${by(idSec)}</p>`;
-  const scope = devSection(dev.id, 'meta', 'scope');
-  html += `<h2>2. Scope &amp; methodology</h2>` + (scope && scope.content ? `<p>${multi(scope.content)}${by(scope)}</p>` : '<p><i>Not recorded.</i></p>');
-  [['hw', '3. Hardware analysis'], ['fw', '4. Firmware / software analysis'], ['cm', '5. Communications analysis']].forEach(pair => {
-    const secs = DEV_SECTIONS[pair[0]].map(kt => [kt[1], devSection(dev.id, pair[0], kt[0])]).filter(ts => ts[1] && ts[1].content);
-    if (!secs.length) return;
-    html += `<h2>${esc(pair[1])}</h2>`;
-    secs.forEach(ts => { html += `<h3>${esc(ts[0])}</h3><p>${multi(ts[1].content)}${by(ts[1])}</p>`; });
-  });
-  html += `<h2>6. Findings register</h2>`;
-  html += fs.length ? `<p>${esc(sevLine)}.</p>` + tableHtml(['#', 'Severity', 'Aspect', 'Finding', 'Status'], fs.map((f, i) => [i + 1, esc(f.severity || ''), esc(DEV_ASPECT_NAME[f.aspect] || f.aspect || ''), `<b>${esc(f.title)}</b>${f.detail ? '<br>' + multi(f.detail) : ''}${f.recommendation ? '<br><i>→ ' + multi(f.recommendation) + '</i>' : ''}`, esc(f.status || '')])) : '<p><i>No findings recorded.</i></p>';
+  const cv = coverOf(dev), sc = scopeOf(dev), ids = findingIds(dev.id);
+  const fs = devFindings(dev.id).sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (ids.get(a.id) || '').localeCompare(ids.get(b.id) || ''));
+  const T = k => secText(dev.id, k), J = (k, d) => secJson(dev.id, k, d);
+  const nv = '<span class="nv">—</span>', val = x => (x && String(x).trim()) ? esc(x) : nv;
+  const by = k => { const r = secRow(dev.id, k); return opt.authors && r && r.updatedBy && meaningful(r.content) ? ` <span class="by">— ${esc(mname(r.updatedBy))}, ${esc(dShort(r.updatedAt.slice(0, 10)))} ${r.updatedAt.slice(0, 4)}</span>` : ''; };
+  const para = (k, empty = '<p class="nv">Not recorded.</p>') => meaningful(T(k)) ? T(k).trim().split(/\n\s*\n/).map(x => `<p>${multi(x.trim())}</p>`).join('').replace(/<\/p>$/, by(k) + '</p>') : empty;
+  const lines = k => T(k).split('\n').map(x => x.trim()).filter(Boolean);
+  const kvTable = rowsKV => `<table>${rowsKV.map(([k, v, cls]) => `<tr><td class="key">${esc(k)}</td><td${cls ? ` class="${cls}"` : ''}>${v}</td></tr>`).join('')}</table>`;
+  const grid = (cols, data) => `<table><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr>${data.map(r => `<tr>${cols.map(c => `<td${c.mono ? ' class="evid"' : ''}>${val(r[c.key])}</td>`).join('')}</tr>`).join('')}</table>`;
+  const filledRows = (k, d) => (J(k, d) || []).filter(r => Object.values(r || {}).some(x => String(x || '').trim()));
+  const owners_ = csv(dev.ownerIds).filter(x => x !== '*');
+  const assessed = (owners_.length ? owners_ : projMembers(p).filter(m => m.active !== 'no').map(m => m.id)).map(mname).join(', ');
+  const period = cv.periodStart || cv.periodEnd ? `${cv.periodStart || '…'} – ${cv.periodEnd || '…'}` : '';
+  const reportDate = cv.reportDate || today();
+  const sevCount = s => fs.filter(f => f.severity === s).length;
+
+  let b = `<div class="cover"><div class="org">${esc(REPORT_ORG())}</div>
+    <h1>Device Security Assessment Report <span class="badge ${esc(cv.reportStatus)}">${esc(cv.reportStatus)}</span><span class="badge conf">${esc(cv.classification)}</span></h1>
+    <div class="sub">${esc(dev.name)}${dev.model ? ', model ' + esc(dev.model) : ''}</div></div>`;
+  b += `<table class="meta">
+    <tr><td class="key">Report ID</td><td>${val(cv.reportId)}</td><td class="key">Project</td><td>${val(p.name)}</td></tr>
+    <tr><td class="key">Device vendor</td><td>${val(dev.vendor)}</td><td class="key">Device model</td><td>${val(dev.model)}</td></tr>
+    <tr><td class="key">Assessed by</td><td>${val(assessed)}</td><td class="key">Reviewed by</td><td>${val(cv.reviewedBy)}</td></tr>
+    <tr><td class="key">Assessment period</td><td>${val(period)}</td><td class="key">Report date</td><td>${esc(reportDate)}</td></tr>
+    <tr><td class="key">Version</td><td>${val(cv.version)}</td><td class="key">Status</td><td><span class="status-chip">${esc(cv.reportStatus)}</span></td></tr></table>`;
+  let revs = filledRows('cover.revs', []);
+  if (!revs.length) revs = [{ ver: '0.1', date: (dev.createdAt || '').slice(0, 10), author: mname(dev.createdBy), summary: 'Initial draft' }];
+  b += `<h2>Document Control</h2>` + grid([{ key: 'ver', label: 'Version' }, { key: 'date', label: 'Date' }, { key: 'author', label: 'Author' }, { key: 'summary', label: 'Summary of changes' }], revs);
   if (opt.authors) {
     const contrib = {};
-    rows('deviceSections', x => x.deviceId === dev.id && x.content && x.updatedBy).forEach(x => { (contrib[x.updatedBy] = contrib[x.updatedBy] || new Set()).add(DEV_ASPECT_NAME[x.aspect] || x.aspect); });
+    rows('deviceSections', x => x.deviceId === dev.id && meaningful(x.content) && x.updatedBy).forEach(x => { const a = x.aspect; (contrib[x.updatedBy] = contrib[x.updatedBy] || new Set()).add({ cover: 'Report details', meta: 'Identification & scope', hw: 'Hardware', fw: 'Firmware', cm: 'Comms', risk: 'Risk', app: 'Appendices' }[a] || a); });
     fs.forEach(f => { if (f.updatedBy) (contrib[f.updatedBy] = contrib[f.updatedBy] || new Set()).add('Findings'); });
-    const cr = Object.keys(contrib).map(id => [esc(mname(id)), esc([...contrib[id]].join(', '))]);
-    html += `<h2>7. Contributions</h2>` + (cr.length ? tableHtml(['Team member', 'Contributed to'], cr) : '<p><i>No attributed edits yet.</i></p>');
+    const cr = Object.keys(contrib).map(id => ({ who: mname(id), what: [...contrib[id]].join(', ') }));
+    if (cr.length) b += `<h4>Contributions</h4>` + grid([{ key: 'who', label: 'Team member' }, { key: 'what', label: 'Contributed to' }], cr);
   }
-  const secRows = [].concat(...['meta', 'hw', 'fw', 'cm'].map(asp => DEV_SECTIONS[asp].map(kt => {
-    const r = devSection(dev.id, asp, kt[0]) || {};
-    return [DEV_ASPECT_NAME[asp], kt[1], r.content || '', r.status || '', r.updatedBy ? mname(r.updatedBy) : '', r.updatedAt ? r.updatedAt.slice(0, 10) : ''];
-  })));
-  const xl = [
-    ['Sections', [['Aspect', 'Section', 'Content', 'Status', 'Last edited by', 'Updated']].concat(secRows)],
-    ['Findings', [['#', 'Severity', 'Aspect', 'Finding', 'Detail', 'Recommendation', 'Status', 'By']].concat(fs.map((f, i) => [i + 1, f.severity, DEV_ASPECT_NAME[f.aspect] || f.aspect, f.title, f.detail, f.recommendation, f.status, f.updatedBy ? mname(f.updatedBy) : '']))]
-  ];
-  const file = `${p.code || 'DEV'}_${dev.name.replace(/[^\w]+/g, '_').replace(/_+$/, '')}_Security_Report`;
-  return { title, html, xl, file };
+  b += `<h2>Contents</h2><div class="toc"><ol><li>Executive Summary</li><li>Device Identification</li><li>Scope &amp; Methodology</li><li>Aspect A — Hardware Analysis</li><li>Aspect B — Firmware / Software Analysis</li><li>Aspect C — Communications Analysis</li><li>Consolidated Findings Register</li><li>Risk Summary &amp; Recommendations</li><li>Appendices</li></ol></div>`;
+  b += `<h2 class="page-break">1 · Executive Summary</h2>` + para('cover.exec1', '') + para('cover.exec2', '');
+  if (!meaningful(T('cover.exec1')) && !meaningful(T('cover.exec2'))) b += '<p class="nv">Not recorded.</p>';
+  b += `<h4>Findings at a glance</h4><div class="dash">${SEV.map(s => `<div class="cell ${s.toLowerCase()}"><div class="n">${sevCount(s)}</div><div class="l">${s}</div></div>`).join('')}</div>`;
+  const idv = J('meta.id.kv', {});
+  b += `<h2>2 · Device Identification</h2>` + kvTable([['MCU / SoC family', val(idv.mcuFamily)], ['MCU model', val(dev.mcu)], ['Processor core', val(idv.core)], ['Flash / SRAM', val(idv.memory)], ['External memory', val(idv.extMemory)],
+    ['Debug interface', val(idv.debug)], ['Other components', val(idv.other)], ['Firmware image', val(idv.fwImage)], ['Firmware source', val(dev.firmwareSource)], ['Datasheet / references', val(idv.refs)]]) + para('meta.identification', '');
+  b += `<h2>3 · Scope &amp; Methodology</h2><p>This assessment covers up to three independent aspects, worked in parallel as access allowed:</p>`
+    + `<table><tr><th style="width:24%">Aspect</th><th style="width:16%">Performed?</th><th>Notes</th></tr>${SCOPE_ROWS.map((l, i) => `<tr><td><b>${esc(l)}</b></td><td>${val(sc[i].performed)}</td><td>${val(sc[i].notes)}</td></tr>`).join('')}</table>`;
+  const tools = filledRows('meta.tools', []);
+  b += `<h4>Environment &amp; tooling</h4>` + (tools.length ? `<ul>${tools.map(t => `<li>${esc(t.tool || '')}${t.purpose ? ' — ' + esc(t.purpose) : ''}</li>`).join('')}</ul>` : '<p class="nv">Not recorded.</p>');
+  b += `<h4>Rules of engagement / limitations</h4>` + para('meta.scope');
+  Object.entries(DEV_SPEC).forEach(([asp, sp]) => {
+    b += `<div class="aspect ${asp} page-break"><h2>Aspect ${sp.letter} — ${esc(sp.name)} <span class="tag">${esc(sp.tag)}</span></h2>`;
+    if (sc[sp.scope].performed === 'No') { b += `<p class="notperf">Not performed for this device.</p></div>`; return; }
+    sp.sections.forEach(s => {
+      const k = `${asp}.${s.key}`;
+      b += `<h3>${s.no} — ${esc(s.title)}</h3>`;
+      let any = false;
+      if (s.kv) { const o = J(k + '.kv', {}); if (meaningful(JSON.stringify(o))) { any = true; b += kvTable(s.kv.map(f => [f.label, val(o[f.key]), f.mono ? 'evid' : ''])); } }
+      if (s.table) {
+        const data = filledRows(k + '.rows', []);
+        if (data.length) {
+          any = true;
+          if (s.table.title) b += `<h4>${esc(s.table.title)}</h4>`;
+          if (s.table.blocks) data.forEach(r => { if (s.key === 'testing') b += `<h4>Protocol: ${val(r.proto)}</h4>`; b += kvTable(s.table.cols.filter(c => !(s.key === 'testing' && c.key === 'proto')).map(c => [c.label, val(r[c.key]), c.mono ? 'evid' : ''])); });
+          else b += grid(s.table.cols, data);
+        }
+      }
+      if (meaningful(T(k))) { any = true; b += para(k); }
+      if (!any) b += '<p class="nv">Not recorded.</p>';
+    });
+    b += `</div>`;
+  });
+  b += `<h2 class="page-break">7 · Consolidated Findings Register</h2>`;
+  b += fs.length ? `<table><tr><th style="width:9%">ID</th><th style="width:11%">Severity</th><th style="width:10%">Aspect</th><th>Finding</th><th style="width:12%">Status</th></tr>${fs.map(f =>
+    `<tr data-severity="${esc(String(f.severity || 'Info').toLowerCase())}"><td>${esc(ids.get(f.id))}</td><td><span class="sev ${esc(String(f.severity || 'Info').toLowerCase())}">${esc(f.severity || 'Info')}</span></td><td>${esc(DEV_ASPECT_NAME[f.aspect] || f.aspect || '')}</td><td><b>${esc(f.title)}</b>${f.detail ? `<br><small>${multi(f.detail)}</small>` : ''}${f.recommendation ? `<br><small><i>Recommendation: ${multi(f.recommendation)}</i></small>` : ''}${opt.authors && f.updatedBy ? `<br><span class="by">— ${esc(mname(f.updatedBy))}</span>` : ''}</td><td><span class="status-chip">${esc(f.status || 'Open')}</span></td></tr>`).join('')}</table>` : '<p class="nv">No findings recorded.</p>';
+  b += `<h2>8 · Risk Summary &amp; Recommendations</h2>` + para('risk.summary');
+  const recs = filledRows('risk.recs', []);
+  b += `<h4>Prioritised recommendations</h4>` + (recs.length ? `<ol>${recs.map(r => `<li>${multi(r.rec)}</li>`).join('')}</ol>` : '<p class="nv">Not recorded.</p>');
+  b += `<h2 class="page-break">9 · Appendices</h2><h3>A — Tool &amp; command log</h3>` + (meaningful(T('app.log')) ? `<p class="evid">${multi(T('app.log'))}</p>${by('app.log')}` : '<p class="nv">Not recorded.</p>');
+  const ev = filledRows('app.evidence', []);
+  b += `<h3>B — Evidence index</h3>` + (ev.length ? grid([{ key: 'ref', label: 'Ref', mono: 1 }, { key: 'type', label: 'Type' }, { key: 'desc', label: 'Description / filename' }], ev) : '<p class="nv">Not recorded.</p>');
+  b += `<h3>C — References</h3>` + (lines('app.refs').length ? `<ul>${lines('app.refs').map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="nv">Not recorded.</p>');
+  b += `<h3>D — Glossary</h3>` + (lines('app.glossary').length ? `<ul>${lines('app.glossary').map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="nv">Not recorded.</p>');
+  b += `<div class="footer-note">Report ID ${esc(cv.reportId)} · ${esc(REPORT_ORG())} · ${esc(cv.classification)} — distribution limited to the assessment team and authorised stakeholders.</div>`;
+
+  const meta = { report_id: cv.reportId, device: { name: dev.name || '', vendor: dev.vendor || '', model: dev.model || '', mcu: dev.mcu || '' }, project: p.code || '',
+    firmware_source: dev.firmwareSource || '', aspects: { hardware: sc[0].performed !== 'No' && !!sc[0].performed, firmware: sc[1].performed !== 'No' && !!sc[1].performed, comms: sc[2].performed !== 'No' && !!sc[2].performed },
+    assessed_by: assessed ? assessed.split(', ') : [], reviewed_by: cv.reviewedBy || '', period: { start: cv.periodStart || '', end: cv.periodEnd || '' }, report_date: reportDate,
+    version: cv.version || '', status: String(cv.reportStatus || '').toLowerCase(), classification: String(cv.classification || '').toLowerCase(),
+    severity_counts: Object.fromEntries(SEV.map(s => [s.toLowerCase(), sevCount(s)])),
+    findings: fs.map(f => ({ id: ids.get(f.id), severity: (f.severity || '').toLowerCase(), aspect: f.aspect, title: f.title, status: f.status })) };
+  const slug = String(dev.name || 'device').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const file = `${cv.reportId}_${slug}`.replace(/[^\w.-]+/g, '_');
+  const docHtml = toolbar => `<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(cv.reportId)} — ${esc(dev.name)}</title><style>${DEVREPORT_CSS}</style></head><body>`
+    + (toolbar ? `<div class="toolbar"><strong>${esc(cv.reportId)} · Device Security Assessment Report</strong><button onclick="window.print()">Print / Save as PDF</button></div>` : '')
+    + `<div class="sheet">${b}</div>\n<script type="application/json" id="report-meta">\n${JSON.stringify(meta, null, 2).replace(/</g, '\\u003c')}\n<\/script>\n</body></html>`;
+
+  const xl = [['Findings register', [['ID', 'Severity', 'Aspect', 'Finding', 'Detail', 'Recommendation', 'Status', 'Last edited by']].concat(fs.map(f => [ids.get(f.id), f.severity, DEV_ASPECT_NAME[f.aspect] || f.aspect, f.title, f.detail, f.recommendation, f.status, f.updatedBy ? mname(f.updatedBy) : '']))]];
+  const secs = [['Section', 'Notes', 'Status', 'Last edited by', 'Updated']];
+  Object.entries(DEV_SPEC).forEach(([asp, sp]) => sp.sections.forEach(s => { const r = secRow(dev.id, `${asp}.${s.key}`) || {}; secs.push([`${s.no} ${s.title}`, r.content || '', r.status || '', r.updatedBy ? mname(r.updatedBy) : '', (r.updatedAt || '').slice(0, 10)]); }));
+  xl.push(['Sections', secs]);
+  Object.entries(DEV_SPEC).forEach(([asp, sp]) => sp.sections.filter(s => s.table).forEach(s => { const d = filledRows(`${asp}.${s.key}.rows`, []); if (d.length) xl.push([`${s.no} ${s.title}`.slice(0, 31), [s.table.cols.map(c => c.label)].concat(d.map(r => s.table.cols.map(c => r[c.key] || '')))]); }));
+  return { body: b, docHtml, file, meta, xl };
 }
 function deviceReportModal(dev) {
   S.devRep = S.devRep || { authors: true };
   let rep = buildDeviceReport(dev, { authors: S.devRep.authors });
-  const doc = h('div', { class: 'doc', contenteditable: 'true', html: rep.html, style: 'padding:24px;max-height:56vh;overflow:auto' });
+  const frame = h('iframe', { class: 'repframe', title: 'Report preview' });
+  const load = () => { frame.srcdoc = rep.docHtml(false); };
+  frame.onload = () => { try { frame.contentDocument.designMode = 'on'; } catch (e) { } };
+  load();
   const chk = h('input', { type: 'checkbox', checked: S.devRep.authors });
-  chk.onchange = () => { S.devRep.authors = chk.checked; rep = buildDeviceReport(dev, { authors: chk.checked }); doc.innerHTML = rep.html; };
+  chk.onchange = () => { S.devRep.authors = chk.checked; rep = buildDeviceReport(dev, { authors: chk.checked }); load(); };
+  const edited = () => { const d = frame.contentDocument; const sheet = d && d.querySelector('.sheet'); return sheet ? sheet.innerHTML : rep.body; };
+  const fullEdited = () => rep.docHtml(true).replace(/<div class="sheet">[\s\S]*<\/div>\n<script type="application\/json"/, () => `<div class="sheet">${edited()}</div>\n<script type="application/json"`);
   modal('Device report — ' + dev.name, [
     h('div', { class: 'row between mb' },
-      h('label', { class: 'row small', style: 'gap:6px;cursor:pointer' }, chk, 'Include author attribution (section bylines + Contributions table)'),
+      h('label', { class: 'row small', style: 'gap:6px;cursor:pointer' }, chk, 'Include author bylines & contributions'),
       h('div', { class: 'row' },
-        h('button', { class: 'btn', onclick: () => downloadWord(doc.innerHTML, rep.file) }, '⬇ Word'),
+        h('button', { class: 'btn', title: 'Standalone report file in the template format (with the report-meta block)', onclick: () => download(new Blob([fullEdited()], { type: 'text/html' }), rep.file + '.html') }, '⬇ HTML'),
+        h('button', { class: 'btn', onclick: () => download(new Blob(['\ufeff' + `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>${DEVREPORT_CSS}body{background:#fff}.sheet{box-shadow:none;padding:0;margin:0}</style></head><body><div class="sheet">${edited()}</div></body></html>`], { type: 'application/msword' }), rep.file + '.doc') }, '⬇ Word'),
         h('button', { class: 'btn', onclick: () => downloadExcel(rep.xl, rep.file) }, '⬇ Excel'),
-        h('button', { class: 'btn pri', onclick: () => { document.querySelector('.ov').remove(); printDoc(doc.innerHTML); } }, '🖨 PDF / Print'))),
-    h('p', { class: 'sub' }, 'Built from the filled sections and findings. Edit the text below before downloading if needed. Turn author attribution off for an external-facing copy.'),
-    doc
+        h('button', { class: 'btn pri', onclick: () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { toast('Could not open print — use ⬇ HTML and print from there', true); } } }, '🖨 PDF / Print'))),
+    h('p', { class: 'sub' }, 'This is the report in the standard template. You can click into the preview and edit wording before downloading (edits are not saved back to the app). Turn bylines off for an external copy. For PDF choose “Save as PDF” in the print dialog.'),
+    frame
   ], null, { wide: true });
 }
 
