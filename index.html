@@ -287,6 +287,7 @@ table.dailytbl tr.yday td:first-child{box-shadow:inset 4px 0 0 var(--acc)}
 .rbadge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:1px 7px;border-radius:4px;vertical-align:middle}
 .rb-Draft{background:#fef3c7;color:#92600a}.rb-Reviewed{background:#dbeafe;color:#1e40af}.rb-Final{background:#dcfce7;color:#166534}
 .repframe{width:100%;height:62vh;border:1px solid var(--line);border-radius:8px;background:#eef1f5}
+.fwtype{border-left:4px solid #2f6690}.fwtype.unset{border-left-color:#e0b64d;background:var(--p-amber-bg)}
 
 </style>
 </head>
@@ -1824,18 +1825,25 @@ const REPORT_ORG = () => CONFIG.REPORT_ORG || 'C-DAC Hyderabad · STEaLTh Lab';
 const COVER_FIELDS = [
   { key: 'reportId', label: 'Report ID', ph: 'DEV-ICS-2026-001' }, { key: 'version', label: 'Version', ph: '1.0' },
   { key: 'reportStatus', label: 'Status', opts: REPORT_STATUS }, { key: 'classification', label: 'Classification', opts: CLASSIF },
-  { key: 'reviewedBy', label: 'Reviewed by', ph: 'lead / reviewer' }, { key: 'reportDate', label: 'Report date', type: 'date' },
+  { key: 'reviewedBy', label: 'Reviewed by', ph: 'lead / reviewer' },
   { key: 'periodStart', label: 'Assessment start', type: 'date' }, { key: 'periodEnd', label: 'Assessment end', type: 'date' }];
-const ID_FIELDS = [
+const HW_ID_FIELDS = [
   { key: 'mcuFamily', label: 'MCU / SoC family', ph: 'e.g. NXP Kinetis / ARM Cortex-M' }, { key: 'core', label: 'Processor core', ph: 'e.g. ARM Cortex-M0+' },
   { key: 'memory', label: 'Flash / SRAM', ph: 'e.g. 256 KB / 32 KB' }, { key: 'extMemory', label: 'External memory', ph: 'EEPROM / SPI flash part, if any' },
   { key: 'debug', label: 'Debug interface', ph: 'JTAG / SWD / UART / none found' }, { key: 'other', label: 'Other components', ph: 'radios, secure element, PHY, etc.' },
-  { key: 'fwImage', label: 'Firmware image', ph: 'filename / version' }, { key: 'refs', label: 'Datasheet / references', ph: 'link(s)' }];
+  { key: 'refs', label: 'Datasheet / references', ph: 'link(s)' }];
+const FW_TYPES = ['', 'Bare-metal', 'Linux-based', 'Other'];
+const fwTypeOf = dev => secJson(dev.id, 'fw.type.kv', {});
+const byFwType = (dev, map) => map[fwTypeOf(dev).type] || map._;
+/* component identification is entered in A.1 and shown in §2; older devices kept it under meta.id.kv / device.mcu */
+const hwIdOf = dev => Object.assign({}, dev.mcu ? { mcuFamily: dev.mcu } : {}, secJson(dev.id, 'meta.id.kv', {}), secJson(dev.id, 'hw.recon.kv', {}));
+const fwAcqOf = dev => Object.assign({}, { fwImage: secJson(dev.id, 'meta.id.kv', {}).fwImage || '' }, secJson(dev.id, 'fw.acq.kv', {}));
 const SCOPE_ROWS = ['Hardware', 'Firmware / Software', 'Communications'];
 
 const DEV_SPEC = {
   hw: { letter: 'A', name: 'Hardware Analysis', tag: 'recon · extraction · attack', scope: 0, sections: [
-    { key: 'recon', no: 'A.1', title: 'Hardware reconnaissance', guide: 'Board overview, major ICs and their markings, visible test points, headers, tamper features. Reference photos in the Appendix.' },
+    { key: 'recon', no: 'A.1', title: 'Hardware reconnaissance', guide: 'Board overview, major ICs and their markings, visible test points, headers, tamper features. Reference photos in the Appendix. The component fields below also appear in §2 Device Identification.',
+      kv: HW_ID_FIELDS, kvTitle: 'Component identification (shown in §2)', kvDefaults: hwIdOf },
     { key: 'pins', no: 'A.2', title: 'Pin / interface identification', guide: 'How debug/serial pins were located (continuity, scope, pinout DB). Record the mapping you confirmed — one row per interface (UART, SWD/JTAG, SPI, I²C…).',
       table: { add: 'interface', cols: [{ key: 'iface', label: 'Interface', ph: 'UART' }, { key: 'pins', label: 'Pins / test points', ph: 'TX/RX/GND' }, { key: 'conf', label: 'Confirmed?', opts: YN }, { key: 'notes', label: 'Notes', ph: 'baud, banner' }] } },
     { key: 'extract', no: 'A.3', title: 'Firmware extraction attempt', guide: 'Via debug interface (SWD/JTAG) and/or direct flash read. State whether read-out protection was set, and the method that succeeded. Record image hashes.' },
@@ -1846,14 +1854,28 @@ const DEV_SPEC = {
     { key: 'findings', no: 'A.8', title: 'Hardware findings & observations', guide: 'Summarise; cross-reference finding IDs from the Findings tab, e.g. (see HW-01).' }] },
   fw: { letter: 'B', name: 'Firmware / Software Analysis', tag: 'static · reverse · attack', scope: 1, sections: [
     { key: 'acq', no: 'B.1', title: 'Acquisition & format identification', guide: 'Image facts. Keep the SHA-256 exactly as computed.',
-      kv: [{ key: 'size', label: 'Image size', ph: 'KiB' }, { key: 'type', label: 'File type', ph: 'raw binary / ELF / packed / filesystem image' }, { key: 'sha', label: 'SHA-256', ph: 'hash', mono: 1 }, { key: 'arch', label: 'Architecture', ph: 'e.g. ARM Thumb, LE, base 0x0' }] },
-    { key: 'static', no: 'B.2', title: 'Static analysis', guide: 'Strings, entropy, embedded-component scan (binwalk), filesystem extraction. For Linux-based firmware, list third-party libraries with their versions and check them against known CVEs.',
-      table: { add: 'component', title: 'Third-party components / versions', cols: [{ key: 'comp', label: 'Component', ph: 'lib' }, { key: 'ver', label: 'Version' }, { key: 'cves', label: 'Known CVEs', ph: 'CVE-…' }, { key: 'notes', label: 'Notes' }] } },
-    { key: 'hardening', no: 'B.3', title: 'Binary protections / hardening', guide: 'For Linux binaries check the usual mitigations; for bare-metal note what is / isn’t applicable.',
+      kvDefaults: fwAcqOf, kv: [{ key: 'fwImage', label: 'Firmware image', ph: 'filename / version' }, { key: 'size', label: 'Image size', ph: 'KiB' }, { key: 'type', label: 'File type', ph: 'raw binary / ELF / packed / filesystem image' }, { key: 'sha', label: 'SHA-256', ph: 'hash', mono: 1 }, { key: 'arch', label: 'Architecture', ph: 'e.g. ARM Thumb, LE, base 0x0' }] },
+    { key: 'static', no: 'B.2', title: 'Static analysis',
+      guide: dev => byFwType(dev, { 'Bare-metal': 'Bare-metal: strings, entropy, load address / memory map, vector table, peripheral register use. List any vendor SDK / HAL / crypto or protocol libraries you can identify (with versions) and check them for known CVEs.',
+        'Linux-based': 'Linux-based: strings, entropy, binwalk scan and filesystem extraction. Enumerate packages and third-party libraries with their versions (kernel, BusyBox, OpenSSL, web server…) and check each against known CVEs.',
+        _: 'Strings, entropy, embedded-component scan (binwalk), filesystem extraction. For Linux-based firmware, list third-party libraries with their versions and check them against known CVEs.' }),
+      table: { add: 'component', title: dev => fwTypeOf(dev).type === 'Bare-metal' ? 'Libraries / SDK components' : 'Third-party components / versions', cols: [{ key: 'comp', label: 'Component', ph: 'lib' }, { key: 'ver', label: 'Version' }, { key: 'cves', label: 'Known CVEs', ph: 'CVE-…' }, { key: 'notes', label: 'Notes' }] } },
+    { key: 'hardening', no: 'B.3', title: 'Binary protections / hardening',
+      guide: dev => byFwType(dev, { 'Bare-metal': 'Bare-metal: the Linux mitigations (NX, ASLR, RELRO) normally don’t apply — check read-out / debug lock, secure boot, update signing and memory protection instead.',
+        'Linux-based': 'Linux-based: check the usual mitigations on the key binaries (e.g. checksec), plus secure boot and debug lock.',
+        _: 'For Linux binaries check the usual mitigations; for bare-metal note what is / isn’t applicable.' }),
       table: { add: 'protection', cols: [{ key: 'prot', label: 'Protection' }, { key: 'status', label: 'Status', opts: ['', 'On', 'Off', 'Partial', 'N/A'] }, { key: 'notes', label: 'Notes' }],
-        defaults: ['NX / DEP', 'Stack canary', 'ASLR / PIE', 'RELRO', 'Read-out / debug lock'].map(x => ({ prot: x })) } },
-    { key: 'secrets', no: 'B.4', title: 'Secrets & credential analysis', guide: 'Hardcoded or default credentials, keys, certificates, tokens. State where each was found (firmware string vs persistent storage) and how it is used — that distinction is usually the real finding.' },
-    { key: 're', no: 'B.5', title: 'Reverse engineering', guide: 'Record the goal of each RE effort and the conclusion, not every decompiler line. Add one block per function / routine of interest; long excerpts go in the Appendix.',
+        defaults: dev => byFwType(dev, { 'Bare-metal': ['Read-out / debug lock (RDP, SWD/JTAG disabled)', 'Secure boot / image signature check', 'Firmware update integrity (signing / encryption)', 'MPU / memory protection', 'Stack protection (canary)'],
+          'Linux-based': ['NX / DEP', 'Stack canary', 'ASLR / PIE', 'RELRO', 'Secure boot', 'Read-out / debug lock'],
+          _: ['NX / DEP', 'Stack canary', 'ASLR / PIE', 'RELRO', 'Read-out / debug lock'] }).map(x => ({ prot: x })) } },
+    { key: 'secrets', no: 'B.4', title: 'Secrets & credential analysis',
+      guide: dev => byFwType(dev, { 'Bare-metal': 'Keys, passwords and certificates in the flash image or external EEPROM / config area. State where each was found (firmware string vs persistent storage) and how authentication uses it — that distinction is usually the real finding.',
+        'Linux-based': 'Look in /etc (shadow, passwd), config files, init scripts, web-server files, certificates and private keys in the filesystem. State where each was found and how it is used — that distinction is usually the real finding.',
+        _: 'Hardcoded or default credentials, keys, certificates, tokens. State where each was found (firmware string vs persistent storage) and how it is used — that distinction is usually the real finding.' }) },
+    { key: 're', no: 'B.5', title: 'Reverse engineering',
+      guide: dev => byFwType(dev, { 'Bare-metal': 'Bare-metal: full reverse engineering starting from the vector table / reset handler. Record the goal of each effort and the conclusion, not every decompiler line — one block per routine of interest.',
+        'Linux-based': 'Linux-based: reverse the specific application(s) / daemons of interest (protocol stack, web server, update agent). Record the goal of each effort and the conclusion — one block per function.',
+        _: 'Record the goal of each RE effort and the conclusion, not every decompiler line. Add one block per function / routine of interest; long excerpts go in the Appendix.' }),
       table: { blocks: 1, add: 'routine', cols: [{ key: 'target', label: 'Target', ph: 'function / routine' }, { key: 'goal', label: 'Goal', ph: 'what you were trying to establish', long: 1 }, { key: 'finding', label: 'Finding', ph: 'conclusion in plain terms', long: 1 }, { key: 'evidence', label: 'Evidence', ph: 'Appendix ref / screenshot', mono: 1 }] } },
     { key: 'offensive', no: 'B.6', title: 'Offensive testing (firmware)', guide: 'Exploitation / bypass attempts built on the analysis — auth bypass, modified firmware, memory corruption — with outcomes.' },
     { key: 'findings', no: 'B.7', title: 'Firmware findings & observations', guide: 'Summarise; cross-reference finding IDs, e.g. (see FW-02).' }] },
@@ -1896,7 +1918,7 @@ function suggestReportId(dev) {
 const coverOf = dev => Object.assign({ reportId: suggestReportId(dev), version: '0.1', reportStatus: 'Draft', classification: 'Internal' }, secJson(dev.id, 'cover.kv', {}));
 const scopeOf = dev => { const r = secJson(dev.id, 'meta.scope.perf', []); return SCOPE_ROWS.map((_, i) => r[i] || {}); };
 function devProgress(devId) {
-  const items = [['cover.exec1', 'cover.exec2'], ['meta.id.kv', 'meta.identification'], ['meta.scope', 'meta.tools', 'meta.scope.perf']];
+  const items = [['cover.exec1', 'cover.exec2'], ['meta.scope', 'meta.tools', 'meta.scope.perf'], ['fw.type.kv']];
   Object.entries(DEV_SPEC).forEach(([a, sp]) => sp.sections.forEach(s => items.push([`${a}.${s.key}`, `${a}.${s.key}.rows`, `${a}.${s.key}.kv`])));
   items.push(['risk.summary', 'risk.recs']);
   const filled = items.filter(ks => ks.some(k => meaningful(secText(devId, k)))).length;
@@ -1971,16 +1993,30 @@ function tableEditor(dev, k, spec, canEdit, title, mark) {
   box.getData = () => data; box.setData = d => { data = d; paint(); }; box.save = save;
   return box;
 }
+const fnv = (x, dev) => typeof x === 'function' ? x(dev) : x;
 function aspectSection(dev, asp, s, canEdit) {
   const k = `${asp}.${s.key}`, r = secRow(dev.id, k), tk = k + (s.table ? '.rows' : '.kv');
   const mark = savedMark();
-  const extra = s.table ? h('div', {}, s.table.title ? h('div', { class: 'small b', style: 'margin:4px 0' }, s.table.title) : '', tableEditor(dev, tk, s.table, canEdit, s.title, mark))
-    : s.kv ? kvEditor(dev, tk, s.kv, canEdit, s.title, mark) : '';
+  let extra = '';
+  if (s.table) {
+    const spec = Object.assign({}, s.table, { defaults: fnv(s.table.defaults, dev) });
+    const ed = tableEditor(dev, tk, spec, canEdit, s.title, mark);
+    const t = fwTypeOf(dev).type;
+    const addList = s.key === 'hardening' && canEdit && t && secRow(dev.id, tk) ? h('button', { class: 'linkbtn', style: 'margin-left:12px', onclick: () => {
+      const have = new Set(ed.getData().map(x => (x.prot || '').trim().toLowerCase()));
+      const add = spec.defaults.filter(x => !have.has(x.prot.toLowerCase()));
+      if (!add.length) return toast(`All ${t} checklist items are already listed`);
+      ed.setData(ed.getData().concat(add.map(x => Object.assign({}, x)))); ed.save();
+    } }, `＋ Add the ${t} checklist items`) : '';
+    extra = h('div', {}, fnv(s.table.title, dev) ? h('div', { class: 'small b', style: 'margin:4px 0' }, fnv(s.table.title, dev)) : '', ed, addList);
+  } else if (s.kv) {
+    extra = h('div', {}, s.kvTitle ? h('div', { class: 'small b', style: 'margin:4px 0' }, s.kvTitle) : '', kvEditor(dev, tk, s.kv, canEdit, s.title, mark, s.kvDefaults ? s.kvDefaults(dev) : undefined));
+  }
   const ta = notesArea(dev, k, s.title, canEdit, { mark, ph: extra ? 'Notes (optional)…' : 'Steps, observations…' });
   return h('div', { class: 'item dsec' },
     h('div', { class: 'row between' }, h('div', { class: 't' }, h('span', { class: 'secno' }, s.no), s.title),
       h('div', { class: 'row' }, mark, statusSelect(DEV_STATUS, r && r.status, v => autosave(mark, () => saveSec(dev, k, { status: v }, s.title)), !canEdit))),
-    guide(s.guide), extra, extra ? h('div', { class: 'small muted', style: 'margin-top:6px' }, 'Notes') : '', h('div', { style: 'margin:3px 0' }, ta),
+    guide(fnv(s.guide, dev)), extra, extra ? h('div', { class: 'small muted', style: 'margin-top:6px' }, 'Notes') : '', h('div', { style: 'margin:3px 0' }, ta),
     h('div', { class: 'row between' }, editedLine(latest(r, secRow(dev.id, tk))), ta.count));
 }
 function block(title, sub, ...kids) { return h('div', { class: 'card mb' }, h('div', { class: 'row between mb' }, h('h2', { style: 'margin:0' }, title), sub || ''), ...kids); }
@@ -2052,15 +2088,20 @@ function coverPanel(dev, p, canEdit) {
       h('div', { class: 'kpis' }, SEV.map(s => h('div', { class: 'kpi' }, h('b', { class: sevc(s) }, fs.filter(f => f.severity === s).length), h('span', {}, s))))));
 }
 function metaPanel(dev, canEdit) {
-  const m1 = savedMark(), m2 = savedMark();
-  const idNotes = notesArea(dev, 'meta.identification', 'Identification notes', canEdit, { mark: m1, ph: 'Board photo / chip-marking references, anything else about the hardware…' });
+  const m2 = savedMark();
   const lim = notesArea(dev, 'meta.scope', 'Rules of engagement / limitations', canEdit, { mark: m2, ph: 'What was in/out of scope, physical access granted, anything that blocked a test.' });
+  const hid = hwIdOf(dev), fa = fwAcqOf(dev), ft = fwTypeOf(dev);
+  const go = tab => () => { S.devAspect = tab; render(); window.scrollTo(0, 0); };
+  const ro = (l, v) => h('tr', {}, h('td', { class: 'b', style: 'width:34%' }, l), h('td', { class: 'pre' }, v || h('span', { class: 'muted' }, '—')));
+  const legacy = secText(dev.id, 'meta.identification');
   return h('div', {},
-    block('2 · Device identification', m1,
-      guide('Firmware source matters for the whole report: note whether it came pre-packaged from a website or was pulled off the chip — it changes what the hardware section needs to prove. Vendor, model, MCU model and firmware source are set with ✎ Edit device.'),
-      h('div', { class: 'kvgrid' }, [['Vendor / OEM', dev.vendor], ['Model / part no.', dev.model], ['MCU model', dev.mcu], ['Firmware source', dev.firmwareSource]].map(([l, v]) => h('label', { class: 'f' }, h('span', {}, l), h('input', { type: 'text', value: v || '', disabled: true, placeholder: '— set in Edit device' })))),
-      kvEditor(dev, 'meta.id.kv', ID_FIELDS, canEdit, 'Device identification', m1),
-      h('div', { class: 'small muted' }, 'Identification notes'), idNotes, h('div', {}, idNotes.count)),
+    block('2 · Device identification', h('div', { class: 'row' }, canEdit ? h('button', { class: 'btn sm', onclick: go('hw') }, '✎ Edit in A.1 Hardware recon') : '', canEdit ? h('button', { class: 'btn sm', onclick: go('fw') }, '✎ Edit in B · Firmware') : ''),
+      guide('Shown here from where it is recorded: vendor / model / firmware source from ✎ Edit device, the component fields from A.1 Hardware reconnaissance, and firmware type / image from the Firmware tab.'),
+      h('table', { class: 't' }, h('tbody', {},
+        ro('Vendor / OEM', dev.vendor), ro('Model / part no.', dev.model),
+        HW_ID_FIELDS.filter(f => f.key !== 'refs').map(f => ro(f.label, hid[f.key])),
+        ro('Firmware type', [ft.type, ft.detail].filter(Boolean).join(' — ')), ro('Firmware image', fa.fwImage), ro('Firmware source', dev.firmwareSource), ro('Datasheet / references', hid.refs))),
+      legacy ? h('div', { class: 'mt' }, h('div', { class: 'small muted' }, 'Earlier identification notes (printed under §2)'), notesArea(dev, 'meta.identification', 'Identification notes', canEdit, {})) : ''),
     block('3 · Scope & methodology', m2,
       guide('Which of the three independent aspects were performed. An aspect marked “No” prints as “Not performed for this device.”'),
       tableEditor(dev, 'meta.scope.perf', { fixedLabels: SCOPE_ROWS, labelHead: 'Aspect', cols: [{ key: 'performed', label: 'Performed?', opts: YN }, { key: 'notes', label: 'Notes', ph: 'what was covered' }] }, canEdit, 'Scope', m2),
@@ -2075,7 +2116,19 @@ function aspectPanel(dev, asp, canEdit) {
     h('div', { class: 'abanner ab-' + asp }, h('b', {}, `Aspect ${sp.letter} — ${sp.name}`), h('span', { class: 'tag' }, sp.tag),
       h('span', { class: 'spacer' }), h('span', { class: 'small' }, 'Performed: ', perf || 'not set', ' (Identification & scope tab)')),
     perf === 'No' ? h('div', { class: 'note mb' }, 'Marked “not performed” — this aspect prints as “Not performed for this device.” You can still keep notes here.') : '',
+    asp === 'fw' ? fwTypeCard(dev, canEdit) : '',
     h('div', { class: 'items' }, sp.sections.map(s => aspectSection(dev, asp, s, canEdit))));
+}
+function fwTypeCard(dev, canEdit) {
+  const cur = fwTypeOf(dev), mark = savedMark();
+  const sel = h('select', { style: 'width:auto;font-weight:600', disabled: !canEdit }, FW_TYPES.map(o => h('option', { value: o, selected: o === (cur.type || '') }, o || '— choose —')));
+  const det = h('input', { type: 'text', value: cur.detail || '', disabled: !canEdit, placeholder: 'details, e.g. FreeRTOS 10.4, Zephyr, VxWorks, Yocto/kernel 5.10' });
+  const save = then => autosave(mark, () => saveSec(dev, 'fw.type.kv', { content: JSON.stringify({ type: sel.value, detail: det.value.trim() }) }, 'Firmware type').then(then));
+  sel.onchange = () => save(() => render());          // the type changes the guidance and checklists below
+  det.onchange = () => save();
+  return h('div', { class: 'card mb fwtype' + (cur.type ? '' : ' unset') },
+    h('div', { class: 'row', style: 'gap:10px' }, h('b', {}, 'Firmware type'), sel, h('div', { style: 'flex:1;min-width:220px' }, det), mark),
+    h('div', { class: 'small muted', style: 'margin-top:4px' }, cur.type ? `Guidance and the B.3 checklist below are set for ${cur.type} firmware.` : 'Choose the firmware type first — it decides which analysis steps and protection checks apply below.'));
 }
 function findingsPanel(dev, canEdit) {
   const ids = findingIds(dev.id);
@@ -2142,7 +2195,6 @@ function deviceForm(p, dev) {
     { key: 'name', label: 'Device name', placeholder: 'e.g. Smart Energy Meter XYZ-V6' },
     { key: 'vendor', label: 'Vendor / OEM' },
     { key: 'model', label: 'Model / part number' },
-    { key: 'mcu', label: 'MCU model', placeholder: 'part number' },
     { key: 'firmwareSource', label: 'Firmware source', type: 'select', options: [''].concat(DEV_SRC) },
     { key: 'ownerIds', label: 'Assessed by (owners)', type: 'owners', project: p, default: '*' },
     { key: 'status', label: 'Work status', type: 'select', options: DEV_STATUS },
@@ -2226,7 +2278,7 @@ function buildDeviceReport(dev, opt) {
   const owners_ = csv(dev.ownerIds).filter(x => x !== '*');
   const assessed = (owners_.length ? owners_ : projMembers(p).filter(m => m.active !== 'no').map(m => m.id)).map(mname).join(', ');
   const period = cv.periodStart || cv.periodEnd ? `${cv.periodStart || '…'} – ${cv.periodEnd || '…'}` : '';
-  const reportDate = cv.reportDate || today();
+  const reportDate = today();          // export date, kept only in report-meta
   const sevCount = s => fs.filter(f => f.severity === s).length;
 
   let b = `<div class="cover"><div class="org">${esc(REPORT_ORG())}</div>
@@ -2236,7 +2288,7 @@ function buildDeviceReport(dev, opt) {
     <tr><td class="key">Report ID</td><td>${val(cv.reportId)}</td><td class="key">Project</td><td>${val(p.name)}</td></tr>
     <tr><td class="key">Device vendor</td><td>${val(dev.vendor)}</td><td class="key">Device model</td><td>${val(dev.model)}</td></tr>
     <tr><td class="key">Assessed by</td><td>${val(assessed)}</td><td class="key">Reviewed by</td><td>${val(cv.reviewedBy)}</td></tr>
-    <tr><td class="key">Assessment period</td><td>${val(period)}</td><td class="key">Report date</td><td>${esc(reportDate)}</td></tr>
+    <tr><td class="key">Assessment period</td><td colspan="3">${val(period)}</td></tr>
     <tr><td class="key">Version</td><td>${val(cv.version)}</td><td class="key">Status</td><td><span class="status-chip">${esc(cv.reportStatus)}</span></td></tr></table>`;
   let revs = filledRows('cover.revs', []);
   if (!revs.length) revs = [{ ver: '0.1', date: (dev.createdAt || '').slice(0, 10), author: mname(dev.createdBy), summary: 'Initial draft' }];
@@ -2252,9 +2304,10 @@ function buildDeviceReport(dev, opt) {
   b += `<h2 class="page-break">1 · Executive Summary</h2>` + para('cover.exec1', '') + para('cover.exec2', '');
   if (!meaningful(T('cover.exec1')) && !meaningful(T('cover.exec2'))) b += '<p class="nv">Not recorded.</p>';
   b += `<h4>Findings at a glance</h4><div class="dash">${SEV.map(s => `<div class="cell ${s.toLowerCase()}"><div class="n">${sevCount(s)}</div><div class="l">${s}</div></div>`).join('')}</div>`;
-  const idv = J('meta.id.kv', {});
-  b += `<h2>2 · Device Identification</h2>` + kvTable([['MCU / SoC family', val(idv.mcuFamily)], ['MCU model', val(dev.mcu)], ['Processor core', val(idv.core)], ['Flash / SRAM', val(idv.memory)], ['External memory', val(idv.extMemory)],
-    ['Debug interface', val(idv.debug)], ['Other components', val(idv.other)], ['Firmware image', val(idv.fwImage)], ['Firmware source', val(dev.firmwareSource)], ['Datasheet / references', val(idv.refs)]]) + para('meta.identification', '');
+  const idv = hwIdOf(dev), fwa = fwAcqOf(dev), fwt = fwTypeOf(dev);
+  const fwTypeTxt = [fwt.type, fwt.detail].filter(Boolean).join(' — ');
+  b += `<h2>2 · Device Identification</h2>` + kvTable([['MCU / SoC family', val(idv.mcuFamily)], ['Processor core', val(idv.core)], ['Flash / SRAM', val(idv.memory)], ['External memory', val(idv.extMemory)],
+    ['Debug interface', val(idv.debug)], ['Other components', val(idv.other)], ['Firmware type', val(fwTypeTxt)], ['Firmware image', val(fwa.fwImage)], ['Firmware source', val(dev.firmwareSource)], ['Datasheet / references', val(idv.refs)]]) + para('meta.identification', '');
   b += `<h2>3 · Scope &amp; Methodology</h2><p>This assessment covers up to three independent aspects, worked in parallel as access allowed:</p>`
     + `<table><tr><th style="width:24%">Aspect</th><th style="width:16%">Performed?</th><th>Notes</th></tr>${SCOPE_ROWS.map((l, i) => `<tr><td><b>${esc(l)}</b></td><td>${val(sc[i].performed)}</td><td>${val(sc[i].notes)}</td></tr>`).join('')}</table>`;
   const tools = filledRows('meta.tools', []);
@@ -2267,12 +2320,18 @@ function buildDeviceReport(dev, opt) {
       const k = `${asp}.${s.key}`;
       b += `<h3>${s.no} — ${esc(s.title)}</h3>`;
       let any = false;
-      if (s.kv) { const o = J(k + '.kv', {}); if (meaningful(JSON.stringify(o))) { any = true; b += kvTable(s.kv.map(f => [f.label, val(o[f.key]), f.mono ? 'evid' : ''])); } }
+      if (s.kv && k === 'hw.recon') { if (meaningful(JSON.stringify(idv))) { any = true; b += '<p><small>Component identification is listed in §2 Device Identification.</small></p>'; } }
+      else if (s.kv) {
+        const o = s.kvDefaults ? s.kvDefaults(dev) : J(k + '.kv', {});
+        const rowsKV = s.kv.map(f => [f.label, val(o[f.key]), f.mono ? 'evid' : '']);
+        if (k === 'fw.acq' && fwTypeTxt) rowsKV.unshift(['Firmware type', esc(fwTypeTxt), '']);
+        if (meaningful(JSON.stringify(o)) || (k === 'fw.acq' && fwTypeTxt)) { any = true; b += kvTable(rowsKV); }
+      }
       if (s.table) {
         const data = filledRows(k + '.rows', []);
         if (data.length) {
           any = true;
-          if (s.table.title) b += `<h4>${esc(s.table.title)}</h4>`;
+          if (fnv(s.table.title, dev)) b += `<h4>${esc(fnv(s.table.title, dev))}</h4>`;
           if (s.table.blocks) data.forEach(r => { if (s.key === 'testing') b += `<h4>Protocol: ${val(r.proto)}</h4>`; b += kvTable(s.table.cols.filter(c => !(s.key === 'testing' && c.key === 'proto')).map(c => [c.label, val(r[c.key]), c.mono ? 'evid' : ''])); });
           else b += grid(s.table.cols, data);
         }
@@ -2295,8 +2354,8 @@ function buildDeviceReport(dev, opt) {
   b += `<h3>D — Glossary</h3>` + (lines('app.glossary').length ? `<ul>${lines('app.glossary').map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="nv">Not recorded.</p>');
   b += `<div class="footer-note">Report ID ${esc(cv.reportId)} · ${esc(REPORT_ORG())} · ${esc(cv.classification)} — distribution limited to the assessment team and authorised stakeholders.</div>`;
 
-  const meta = { report_id: cv.reportId, device: { name: dev.name || '', vendor: dev.vendor || '', model: dev.model || '', mcu: dev.mcu || '' }, project: p.code || '',
-    firmware_source: dev.firmwareSource || '', aspects: { hardware: sc[0].performed !== 'No' && !!sc[0].performed, firmware: sc[1].performed !== 'No' && !!sc[1].performed, comms: sc[2].performed !== 'No' && !!sc[2].performed },
+  const meta = { report_id: cv.reportId, device: { name: dev.name || '', vendor: dev.vendor || '', model: dev.model || '', mcu: idv.mcuFamily || '' }, project: p.code || '',
+    firmware_source: dev.firmwareSource || '', firmware_type: fwTypeTxt, aspects: { hardware: sc[0].performed !== 'No' && !!sc[0].performed, firmware: sc[1].performed !== 'No' && !!sc[1].performed, comms: sc[2].performed !== 'No' && !!sc[2].performed },
     assessed_by: assessed ? assessed.split(', ') : [], reviewed_by: cv.reviewedBy || '', period: { start: cv.periodStart || '', end: cv.periodEnd || '' }, report_date: reportDate,
     version: cv.version || '', status: String(cv.reportStatus || '').toLowerCase(), classification: String(cv.classification || '').toLowerCase(),
     severity_counts: Object.fromEntries(SEV.map(s => [s.toLowerCase(), sevCount(s)])),
